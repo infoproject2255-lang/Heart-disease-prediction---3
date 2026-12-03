@@ -345,6 +345,78 @@ st.markdown(
         }
     }
 
+
+    /* Reference-inspired HeartIQ dashboard composition */
+    [data-testid="stSidebar"] {
+        background: linear-gradient(160deg, rgba(30, 43, 70, .90), rgba(12, 16, 34, .86)) !important;
+        border: 1px solid rgba(210,225,255,.24);
+        border-radius: 0 26px 26px 0;
+        box-shadow: 12px 0 55px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.14);
+    }
+    [data-testid="stSidebar"] .brand { font-size: 1.7rem; }
+    [data-testid="stSidebar"] .brand:before { content: "♡ "; color:#ff7c99; }
+    [data-testid="stSidebar"] .side-caption { letter-spacing: 0; text-transform:none; font-size:.78rem; }
+    [data-testid="stSidebar"] [role="radiogroup"] label {
+        background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.055);
+        border-radius: 14px; padding: .72rem .8rem; margin: .35rem 0;
+    }
+    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
+        background: linear-gradient(100deg, rgba(255,104,137,.78), rgba(104,66,104,.72));
+        border-color: rgba(255,190,205,.35); box-shadow: 0 8px 25px rgba(255,74,119,.18);
+    }
+    .block-container { max-width: 1600px; padding-top: .8rem; padding-bottom: 2rem; }
+    .hero-layout {
+        min-height: 300px; margin: 0 0 1rem; padding: 2.2rem 2.4rem;
+        border: 1px solid rgba(255,190,210,.30); border-radius: 26px;
+        position: relative; overflow: hidden;
+        background:
+          linear-gradient(90deg, rgba(9,11,26,.96) 0%, rgba(14,13,32,.84) 38%, rgba(21,13,32,.30) 75%, rgba(12,12,26,.25) 100%),
+          url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg") 76% 42% / cover no-repeat,
+          rgba(9,12,26,.92);
+        box-shadow: 0 22px 70px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.16);
+    }
+    .hero-copy { max-width: 48%; position:relative; z-index:1; }
+    .hero-kicker { color:#ffc1d0; font-size:.72rem; letter-spacing:.15em; font-weight:700; }
+    .hero-layout h1 { font-size:clamp(2.6rem,5vw,4rem); line-height:1.02; letter-spacing:-.045em; margin:.8rem 0 .7rem; }
+    .hero-layout h1 span { color:#ff7897; }
+    .hero-layout p { color:#e1ddea; font-size:1.05rem; line-height:1.4; }
+    .hero-note {
+        display:inline-block; margin-top:.7rem; padding:.65rem 1rem;
+        border:1px solid rgba(255,160,190,.35); border-radius:999px;
+        color:#ffe5ec; background:rgba(255,255,255,.08); backdrop-filter:blur(14px);
+        font-size:.7rem; letter-spacing:.08em;
+    }
+    .glass-heading { display:flex; gap:.8rem; align-items:center; padding:.75rem .9rem; margin:.1rem 0 .5rem; color:#fff; font-size:1.2rem; }
+    .glass-heading small { display:block; color:#d1ccdf; font-size:.76rem; font-weight:400; margin-top:.15rem; }
+    .glass-icon { font-size:1.8rem; color:#f7c5d5; }
+    .side-glass-card {
+        border:1px solid rgba(230,220,255,.25); border-radius:20px; padding:1.15rem 1.1rem;
+        margin:.2rem 0 .85rem; background:linear-gradient(145deg,rgba(65,54,86,.74),rgba(25,24,48,.76));
+        box-shadow:0 15px 40px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.14);
+        backdrop-filter:blur(22px) saturate(150%); -webkit-backdrop-filter:blur(22px) saturate(150%);
+    }
+    .side-card-title { color:#fff; font-weight:700; font-size:.98rem; margin-bottom:.7rem; }
+    .side-glass-card p { color:#ddd8e8; font-size:.82rem; line-height:1.55; margin:0; }
+    .side-card-foot { color:#bfc3d5; font-size:.72rem; margin-top:.8rem; }
+    .side-glass-card ul { padding-left:1.1rem; margin:.3rem 0 0; color:#e7e3ef; font-size:.8rem; line-height:1.8; }
+    .side-glass-card li::marker { color:#70dfb0; }
+    .side-glass-card.warning { border-color:rgba(255,170,110,.34); }
+    .inner-page-head { padding:.5rem 0 1rem; }
+    div[data-testid="stForm"] {
+        padding:1rem 1.05rem .8rem; border-radius:22px;
+        background:linear-gradient(145deg,rgba(76,65,96,.72),rgba(24,25,49,.76)) !important;
+    }
+    div[data-testid="stNumberInput"] input, div[data-testid="stSelectbox"] > div > div {
+        min-height:2.45rem; border-radius:12px !important; background:rgba(29,30,55,.62) !important;
+    }
+    div[data-testid="stWidgetLabel"] p { font-size:.82rem; font-weight:600; }
+    div[data-testid="stFormSubmitButton"] button {
+        min-height:2.8rem; border-radius:999px; padding:0 2rem;
+        background:linear-gradient(100deg,#ff6688,#c33b70) !important;
+    }
+    @media (max-width:1050px) { .hero-copy { max-width:65%; } .hero-layout { background-position:65% center; } }
+    @media (max-width:760px) { .hero-copy { max-width:100%; } .hero-layout { padding:1.4rem; min-height:260px; } }
+
     footer { visibility: hidden; }
     </style>
     """,
@@ -431,83 +503,9 @@ def predict_heart_disease_prob(orange_model, values_map: dict):
     return probability, neg_probability, list(probs), pos_idx, row
 
 
-# ------------------------------ Sidebar ------------------------------
-with st.sidebar:
-    st.markdown('<div class="brand">Heart<span>IQ</span></div>', unsafe_allow_html=True)
-    st.markdown('<div class="side-caption">Cardiovascular analytics</div>', unsafe_allow_html=True)
-    st.write("")
-    page = st.radio(
-        "WORKSPACE",
-        ["Overview", "Patient assessment", "Prediction analytics", "Model information"],
-        key="active_page",
-        label_visibility="visible",
-    )
-    st.write("")
-    st.markdown("---")
-    st.markdown("**MODEL STATUS**")
-    model = load_model(MODEL_PATH)
-    if model is None:
-        st.error("Model file not found")
-    else:
-        st.success("Orange model loaded")
-    st.markdown('<div class="small-muted">Logistic Regression · Orange Data Mining</div>', unsafe_allow_html=True)
-    st.write("")
-    st.markdown('<div class="small-muted">Educational demonstration interface</div>', unsafe_allow_html=True)
 
-# ------------------------------ Header ------------------------------
-st.markdown(
-    """
-    <div class="hero">
-      <div class="pill">ORANGE ML · LOGISTIC REGRESSION</div>
-      <h1>Cardiovascular intelligence.</h1>
-      <p>Explore how clinical measurements are mapped into a machine-learning model.
-      Enter a sample profile, run the trained model, and inspect its statistical output.</p>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-st.markdown(
-    '<div class="disclaimer"><b>Educational use only.</b> This application demonstrates predictions from a model trained on a dataset. '
-    'Its output is not a medical diagnosis, a validated clinical risk score, or a substitute for advice from a qualified healthcare professional.</div>',
-    unsafe_allow_html=True,
-)
 
-if model is None:
-    st.error(f"`{MODEL_PATH}` was not found. Place it in the same folder as `app.py`.")
-    st.stop()
-
-# ------------------------------ Overview ------------------------------
-if page == "Overview":
-    st.markdown('<div class="eyebrow">WORKSPACE / OVERVIEW</div>', unsafe_allow_html=True)
-    st.title("Your model workspace")
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        st.markdown('<div class="stat"><div class="stat-label">Prediction engine</div><div class="stat-value">LR</div><div class="stat-note">Logistic Regression</div></div>', unsafe_allow_html=True)
-    with c2:
-        st.markdown('<div class="stat"><div class="stat-label">Input features</div><div class="stat-value">13</div><div class="stat-note">Clinical and diagnostic attributes</div></div>', unsafe_allow_html=True)
-    with c3:
-        st.markdown('<div class="stat"><div class="stat-label">Framework</div><div class="stat-value">Orange</div><div class="stat-note">Model inference backend</div></div>', unsafe_allow_html=True)
-
-    left, right = st.columns([1.35, 1])
-    with left:
-        st.markdown('<div class="panel"><div class="panel-title">How HeartIQ works</div><div class="panel-sub">A simple view of the prediction workflow</div>', unsafe_allow_html=True)
-        st.markdown("**01 · Enter a profile**  \nProvide the values used by the trained model.")
-        st.markdown("**02 · Run inference**  \nThe app maps the values to the Orange model's feature order.")
-        st.markdown("**03 · Explore the output**  \nReview the model's class probabilities and calculation details.")
-        st.markdown("</div>", unsafe_allow_html=True)
-    with right:
-        st.markdown('<div class="panel"><div class="panel-title">Quick start</div><div class="panel-sub">Ready to explore a sample prediction?</div>', unsafe_allow_html=True)
-        st.write("Open **Patient assessment** from the sidebar to enter the 13 model inputs.")
-        if st.button("Open patient assessment", use_container_width=True):
-            st.session_state["go_to_assessment"] = True
-            st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
-    st.markdown("### Model workflow")
-    st.progress(1.0)
-    st.caption("Interface overview · Model file detected and ready")
-
-# ------------------------------ Patient assessment ------------------------------
-elif page == "Patient assessment":
+def render_patient_assessment(model):
     st.markdown('<div class="eyebrow">WORKSPACE / PATIENT ASSESSMENT</div>', unsafe_allow_html=True)
     st.title("Patient profile")
     st.markdown('<div class="panel-sub">Enter the 13 attributes expected by the trained model. Defaults are example values.</div>', unsafe_allow_html=True)
@@ -598,6 +596,91 @@ elif page == "Patient assessment":
             sigmoid = 1 / (1 + math.exp(-logit))
             st.write(f"Log-odds / logit: `{logit:.5f}`")
             st.write(f"Sigmoid check: `{sigmoid:.6f}`")
+
+# ------------------------------ Sidebar ------------------------------
+with st.sidebar:
+    st.markdown('<div class="brand">Heart<span>IQ</span></div>', unsafe_allow_html=True)
+    st.markdown('<div class="side-caption">Cardiovascular analytics</div>', unsafe_allow_html=True)
+    st.write("")
+    page = st.radio(
+        "WORKSPACE",
+        ["Overview", "Patient assessment", "Prediction analytics", "Model information"],
+        key="active_page",
+        label_visibility="visible",
+    )
+    st.write("")
+    st.markdown("---")
+    st.markdown("**MODEL STATUS**")
+    model = load_model(MODEL_PATH)
+    if model is None:
+        st.error("Model file not found")
+    else:
+        st.success("Orange model loaded")
+    st.markdown('<div class="small-muted">Logistic Regression · Orange Data Mining</div>', unsafe_allow_html=True)
+    st.write("")
+    st.markdown('<div class="small-muted">Educational demonstration interface</div>', unsafe_allow_html=True)
+
+# ------------------------------ Header ------------------------------
+if page == "Overview":
+    st.markdown(
+        """
+        <section class="hero-layout">
+          <div class="hero-copy">
+            <div class="hero-kicker">CARDIOVASCULAR RISK ANALYTICS</div>
+            <h1>Your Heart.<br><span>Our Analysis.</span></h1>
+            <p>Advanced Machine Learning for<br>Cardiovascular Risk Prediction</p>
+            <div class="hero-note">POWERED BY ORANGE · LOGISTIC REGRESSION</div>
+          </div>
+        </section>
+        """,
+        unsafe_allow_html=True,
+    )
+else:
+    st.markdown(
+        '<div class="inner-page-head"><span class="hero-kicker">HEARTIQ · CARDIOVASCULAR ANALYTICS</span></div>',
+        unsafe_allow_html=True,
+    )
+
+# ------------------------------ Overview ------------------------------
+if page == "Overview":
+    main_col, info_col = st.columns([2.55, 0.85], gap="medium")
+    with main_col:
+        st.markdown(
+            '<div class="glass-heading"><span class="glass-icon">♟</span><div><b>Patient Input</b><small>Enter the patient details below</small></div></div>',
+            unsafe_allow_html=True,
+        )
+        render_patient_assessment(model)
+    with info_col:
+        st.markdown(
+            """
+            <div class="side-glass-card">
+              <div class="side-card-title">ⓘ &nbsp; About This Project</div>
+              <p>A machine learning model that predicts the risk of heart disease using clinical parameters, built with Orange Data Mining.</p>
+              <div class="side-card-foot">Educational project · Model demonstration</div>
+            </div>
+            <div class="side-glass-card highlights">
+              <div class="side-card-title">★ &nbsp; Key Highlights</div>
+              <ul>
+                <li>Logistic Regression Model</li>
+                <li>Interactive Dashboard</li>
+                <li>Detailed Analysis</li>
+                <li>Educational Purpose</li>
+              </ul>
+            </div>
+            <div class="side-glass-card warning">
+              <div class="side-card-title">⚠ &nbsp; Disclaimer</div>
+              <p>This is an educational demonstration and not a clinical diagnosis.</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if st.button("Open full assessment", use_container_width=True):
+            st.session_state["active_page"] = "Patient assessment"
+            st.rerun()
+
+# ------------------------------ Patient assessment ------------------------------
+elif page == "Patient assessment":
+    render_patient_assessment(model)
 
 # ------------------------------ Prediction analytics ------------------------------
 elif page == "Prediction analytics":
