@@ -1,0 +1,141 @@
+import os
+import pickle
+import numpy as np
+import Orange
+import streamlit as st
+
+st.set_page_config(
+    page_title="Heart Disease Risk Predictor",
+    page_icon="❤️",
+    layout="centered",
+)
+
+st.title("Heart Disease Risk Predictor")
+st.write("Enter clinical values below to estimate heart disease probability.")
+
+MODEL_PATH = "heart_model.pkcls"
+
+
+@st.cache_resource
+def load_model(path: str):
+  if not os.path.exists(path):
+    return None
+  with open(path, "rb") as file:
+    return pickle.load(file)
+
+
+model = load_model(MODEL_PATH)
+if model is None:
+  st.error(
+      f"Model file `{MODEL_PATH}` was not found. Place it in the same folder as"
+      " `app.py`."
+  )
+  st.stop()
+
+col1, col2 = st.columns(2)
+
+with col1:
+  age = st.number_input("Age", min_value=1, max_value=120, value=54, step=1)
+  sex = st.selectbox(
+      "Sex (0 = Female, 1 = Male)", options=[0, 1], index=1
+  )
+  cp = st.selectbox("Chest Pain Type (cp)", options=[0, 1, 2, 3], index=0)
+  trestbps = st.number_input(
+      "Resting Blood Pressure (trestbps)",
+      min_value=50,
+      max_value=260,
+      value=130,
+      step=1,
+  )
+  chol = st.number_input(
+      "Serum Cholesterol (chol)",
+      min_value=80,
+      max_value=700,
+      value=240,
+      step=1,
+  )
+  fbs = st.selectbox(
+      "Fasting Blood Sugar > 120 mg/dl (fbs)", options=[0, 1], index=0
+  )
+  restecg = st.selectbox("Resting ECG (restecg)", options=[0, 1, 2], index=1)
+
+with col2:
+  thalach = st.number_input(
+      "Max Heart Rate Achieved (thalach)",
+      min_value=40,
+      max_value=250,
+      value=150,
+      step=1,
+  )
+  exang = st.selectbox(
+      "Exercise Induced Angina (exang)", options=[0, 1], index=0
+  )
+  oldpeak = st.number_input(
+      "ST Depression (oldpeak)",
+      min_value=0.0,
+      max_value=10.0,
+      value=1.0,
+      step=0.1,
+  )
+  slope = st.selectbox(
+      "Slope of Peak Exercise ST (slope)", options=[0, 1, 2], index=1
+  )
+  ca = st.selectbox("Major Vessels Colored (ca)", options=[0, 1, 2, 3, 4], index=0)
+  thal = st.selectbox("Thalassemia (thal)", options=[0, 1, 2, 3], index=2)
+
+feature_values = {
+    "age": float(age),
+    "sex": float(sex),
+    "cp": float(cp),
+    "trestbps": float(trestbps),
+    "chol": float(chol),
+    "fbs": float(fbs),
+    "restecg": float(restecg),
+    "thalach": float(thalach),
+    "exang": float(exang),
+    "oldpeak": float(oldpeak),
+    "slope": float(slope),
+    "ca": float(ca),
+    "thal": float(thal),
+}
+
+
+def _to_orange_value(attr, raw_val: float) -> float:
+  if np.isnan(raw_val):
+    return np.nan
+  if attr.is_discrete:
+    label = str(int(raw_val)) if float(raw_val).is_integer() else str(raw_val)
+    if label in attr.values:
+      return float(attr.values.index(label))
+  return float(raw_val)
+
+
+def predict_heart_disease_prob(orange_model, values_map: dict) -> float:
+  domain = orange_model.domain
+  row = [_to_orange_value(attr, values_map.get(attr.name, np.nan)) for attr in domain.attributes]
+  table = Orange.data.Table.from_list(domain, [row])
+  probs = orange_model(table[0], orange_model.Probs)
+
+  pos_idx = 1 if len(probs) > 1 else 0
+  class_var = domain.class_var
+  if class_var is not None and class_var.is_discrete and "1" in class_var.values:
+    pos_idx = class_var.values.index("1")
+
+  return float(probs[pos_idx])
+
+
+if st.button("Predict Risk", type="primary"):
+  prob = predict_heart_disease_prob(model, feature_values)
+  pct = prob * 100.0
+
+  st.metric("Estimated Heart Disease Probability", f"{pct:.1f}%")
+  if prob >= 0.5:
+    st.warning(
+        "Higher predicted risk pattern (`target = 1`) based on the trained"
+        " Orange model."
+    )
+  else:
+    st.success(
+        "Lower predicted risk pattern (`target = 0`) based on the trained"
+        " Orange model."
+    )
