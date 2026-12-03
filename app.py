@@ -1,5 +1,6 @@
 import os
 import pickle
+import re
 import numpy as np
 import Orange
 import streamlit as st
@@ -36,9 +37,7 @@ col1, col2 = st.columns(2)
 
 with col1:
   age = st.number_input("Age", min_value=1, max_value=120, value=54, step=1)
-  sex = st.selectbox(
-      "Sex (0 = Female, 1 = Male)", options=[0, 1], index=1
-  )
+  sex = st.selectbox("Sex (0 = Female, 1 = Male)", options=[0, 1], index=1)
   cp = st.selectbox("Chest Pain Type (cp)", options=[0, 1, 2, 3], index=0)
   trestbps = st.number_input(
       "Resting Blood Pressure (trestbps)",
@@ -100,25 +99,75 @@ feature_values = {
 }
 
 
-def _to_orange_value(attr, raw_val: float) -> float:
-  if np.isnan(raw_val):
+def _normalize_name(name: str) -> str:
+  return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+normalized_lookup = {_normalize_name(k): v for k, v in feature_values.items()}
+
+
+def _lookup_feature_value(attr_name: str):
+  if attr_name in feature_values:
+    return feature_values[attr_name]
+  return normalized_lookup.get(_normalize_name(attr_name), np.nan)
+
+
+def _to_orange_value(attr, raw_val) -> float:
+  if raw_val is None:
     return np.nan
+  try:
+    num_val = float(raw_val)
+  except (TypeError, ValueError):
+    num_val = np.nan
+
+  if np.isnan(num_val) or np.isinf(num_val):
+    return np.nan
+
   if attr.is_discrete:
-    label = str(int(raw_val)) if float(raw_val).is_integer() else str(raw_val)
+    label = str(int(num_val)) if num_val.is_integer() else str(num_val)
     if label in attr.values:
       return float(attr.values.index(label))
-  return float(raw_val)
+    str_raw = str(raw_val)
+    if str_raw in attr.values:
+      return float(attr.values.index(str_raw))
+    return np.nan
+
+  return num_val
 
 
 def predict_heart_disease_prob(orange_model, values_map: dict) -> float:
   domain = orange_model.domain
-  row = [_to_orange_value(attr, values_map.get(attr.name, np.nan)) for attr in domain.attributes]
+  row = []
+  nan_attrs = []
+
+  for attr in domain.attributes:
+    raw = _lookup_feature_value(attr.name)
+    converted = _to_orange_value(attr, raw)
+    if np.isnan(converted) or np.isinf(converted):
+      nan_attrs.append(f"{attr.name} (raw={raw!r})")
+    row.append(converted)
+
+  if nan_attrs:
+    st.error(
+        "Missing or non-finite values for model attributes: "
+        + ", ".join(nan_attrs)
+    )
+    st.caption(
+        "Model domain attributes: "
+        + ", ".join(a.name for a in domain.attributes)
+    )
+    st.stop()
+
   table = Orange.data.Table.from_list(domain, [row])
   probs = orange_model(table[0], orange_model.Probs)
 
   pos_idx = 1 if len(probs) > 1 else 0
   class_var = domain.class_var
-  if class_var is not None and class_var.is_discrete and "1" in class_var.values:
+  if (
+      class_var is not None
+      and class_var.is_discrete
+      and "1" in class_var.values
+  ):
     pos_idx = class_var.values.index("1")
 
   return float(probs[pos_idx])
