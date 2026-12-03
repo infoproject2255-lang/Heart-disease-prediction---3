@@ -36,35 +36,28 @@ st.markdown(
     @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 
     :root {
-        --bg: #070b14;
-        --panel: rgba(12, 19, 33, .66);
-        --panel-2: rgba(14, 23, 40, .72);
-        --line: rgba(225, 235, 255, .19);
-        --muted: #c0cada;
-        --text: #f5f7ff;
+        --bg: #080d18;
+        --panel: rgba(17, 26, 44, .82);
+        --panel-2: #111c30;
+        --line: rgba(148, 163, 184, .16);
+        --muted: #91a0b8;
+        --text: #edf3ff;
         --accent: #ff5576;
         --accent-2: #ff8b6a;
         --cyan: #5ed7e8;
     }
     html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
     .stApp {
-        color: var(--text);
-        /* Anatomical human-heart illustration by Patrick J. Lynch, CC BY 2.5.
-           The image is a page background only; all Streamlit widgets stay interactive. */
         background:
-          linear-gradient(90deg, rgba(5, 8, 19, .94) 0%, rgba(8, 10, 24, .82) 42%, rgba(10, 8, 22, .55) 72%, rgba(7, 8, 18, .72) 100%),
-          radial-gradient(ellipse at 78% 35%, rgba(255, 58, 105, .20), transparent 38%),
-          url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg")
-          72% center / cover fixed no-repeat,
-          #070b14;
-        background-attachment: fixed;
+          radial-gradient(circle at 88% 0%, rgba(255, 70, 112, .13), transparent 28%),
+          radial-gradient(circle at 0% 45%, rgba(50, 143, 190, .10), transparent 30%),
+          var(--bg);
+        color: var(--text);
     }
-    [data-testid="stHeader"] { background: rgba(7, 11, 20, .22); }
+    [data-testid="stHeader"] { background: transparent; }
     [data-testid="stSidebar"] {
-        background: rgba(7, 13, 25, .78);
-        border-right: 1px solid rgba(225, 235, 255, .18);
-        backdrop-filter: blur(26px) saturate(150%);
-        -webkit-backdrop-filter: blur(26px) saturate(150%);
+        background: linear-gradient(180deg, #0d1628 0%, #0a1120 100%);
+        border-right: 1px solid var(--line);
     }
     [data-testid="stSidebar"] > div { padding-top: 1.4rem; }
     .block-container { max-width: 1380px; padding-top: 2rem; padding-bottom: 4rem; }
@@ -82,12 +75,10 @@ st.markdown(
         letter-spacing: .17em; text-transform: uppercase; margin-bottom: .45rem;
     }
     .hero {
-        border: 1px solid rgba(255, 190, 205, .25);
-        background: linear-gradient(115deg, rgba(88, 24, 48, .62), rgba(10, 21, 38, .72) 58%, rgba(14, 43, 57, .62));
+        border: 1px solid rgba(255, 105, 137, .25);
+        background: linear-gradient(115deg, rgba(108, 29, 59, .42), rgba(17, 29, 49, .88) 58%, rgba(18, 48, 64, .55));
         border-radius: 24px; padding: 2rem 2.2rem; margin-bottom: 1.2rem;
-        box-shadow: 0 22px 65px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.12);
-        backdrop-filter: blur(22px) saturate(155%);
-        -webkit-backdrop-filter: blur(22px) saturate(155%);
+        box-shadow: 0 22px 65px rgba(0,0,0,.24);
         position: relative; overflow: hidden;
     }
     .hero:after {
@@ -104,23 +95,16 @@ st.markdown(
         margin-bottom: .8rem;
     }
     .panel {
-        background: linear-gradient(145deg, rgba(20, 30, 49, .72), rgba(8, 16, 30, .64));
-        border: 1px solid var(--line);
+        background: var(--panel); border: 1px solid var(--line);
         border-radius: 18px; padding: 1.2rem 1.3rem;
-        box-shadow: 0 16px 42px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.10);
-        backdrop-filter: blur(20px) saturate(150%);
-        -webkit-backdrop-filter: blur(20px) saturate(150%);
-        margin-bottom: 1rem;
+        box-shadow: 0 12px 35px rgba(0,0,0,.16); margin-bottom: 1rem;
     }
     .panel-title { color: #f4f7ff; font-weight: 700; font-size: 1rem; margin-bottom: .2rem; }
     .panel-sub { color: var(--muted); font-size: .82rem; margin-bottom: .9rem; }
     .stat {
-        background: linear-gradient(145deg, rgba(25, 38, 61, .78), rgba(10, 19, 34, .72));
+        background: linear-gradient(145deg, rgba(22,35,57,.96), rgba(13,23,40,.96));
         border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.1rem;
         min-height: 108px;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 12px 30px rgba(0,0,0,.18);
-        backdrop-filter: blur(18px) saturate(145%);
-        -webkit-backdrop-filter: blur(18px) saturate(145%);
     }
     .stat-label { color: #91a0b8; font-size: .76rem; text-transform: uppercase; letter-spacing: .1em; }
     .stat-value { color: #fff; font-family: 'Space Grotesk'; font-size: 1.8rem; font-weight: 700; margin-top: .25rem; }
@@ -136,17 +120,8 @@ st.markdown(
         margin: .8rem 0 1.2rem;
     }
     div[data-testid="stNumberInput"] input, div[data-testid="stSelectbox"] > div > div {
-        background: rgba(7, 15, 29, .78) !important; color: #f5f7ff !important;
-        border: 1px solid rgba(210,225,255,.25) !important; border-radius: 11px !important;
-    }
-    div[data-testid="stSelectbox"] svg, div[data-testid="stNumberInput"] button {
-        color: #f5f7ff !important;
-    }
-    div[data-testid="stTextInput"] input, div[data-testid="stTextArea"] textarea {
-        background: rgba(7, 15, 29, .78) !important;
-        color: #f5f7ff !important;
-        border: 1px solid rgba(210,225,255,.25) !important;
-        border-radius: 11px !important;
+        background: #0c1729 !important; color: #edf3ff !important;
+        border: 1px solid rgba(148,163,184,.24) !important; border-radius: 11px !important;
     }
     div[data-testid="stNumberInput"] input:focus, div[data-testid="stSelectbox"] > div > div:focus-within {
         border-color: #ff718d !important; box-shadow: 0 0 0 2px rgba(255,85,118,.15) !important;
@@ -162,11 +137,8 @@ st.markdown(
         box-shadow: 0 12px 28px rgba(225,29,72,.32);
     }
     div[data-testid="stMetric"] {
-        background: rgba(13, 23, 40, .72);
-        border: 1px solid var(--line);
+        background: #101b2e; border: 1px solid var(--line);
         padding: .9rem 1rem; border-radius: 14px;
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
     }
     [data-testid="stProgressBar"] > div > div { background: linear-gradient(90deg, #f04468, #ff9b72); }
     .gauge-wrap { display:flex; align-items:center; justify-content:center; padding:1.2rem 0 .4rem; }
@@ -176,352 +148,11 @@ st.markdown(
         background: conic-gradient(#ff6381 var(--pct), #24334b 0);
         position:relative; box-shadow: 0 0 40px rgba(255,85,118,.12);
     }
-    .gauge:before { content:""; position:absolute; inset:13px; border-radius:50%; background:rgba(8, 17, 31, .94); border:1px solid rgba(220,230,255,.20); }
+    .gauge:before { content:""; position:absolute; inset:13px; border-radius:50%; background:#0e192b; border:1px solid rgba(148,163,184,.16); }
     .gauge-inner { position:relative; text-align:center; }
     .gauge-number { color:#fff; font-family:'Space Grotesk'; font-size:2.35rem; font-weight:700; line-height:1.1; }
     .gauge-caption { color:#9eacc1; font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; margin-top:.35rem; }
-    .small-muted { color:#c0cada; font-size:.78rem; }
-    div[data-testid="stForm"], div[data-testid="stExpander"] {
-        background: rgba(10, 18, 32, .58);
-        border: 1px solid rgba(225,235,255,.16);
-        border-radius: 18px;
-        padding: .65rem;
-        backdrop-filter: blur(18px) saturate(145%);
-        -webkit-backdrop-filter: blur(18px) saturate(145%);
-    }
-    div[data-testid="stAlert"] {
-        background: rgba(10, 24, 39, .78);
-        border: 1px solid rgba(225,235,255,.18);
-        backdrop-filter: blur(14px);
-    }
-    [data-testid="stMarkdownContainer"] p,
-    [data-testid="stMarkdownContainer"] li,
-    [data-testid="stWidgetLabel"] p,
-    label {
-        color: #eef3ff;
-    }
-    .stCaption, [data-testid="stCaptionContainer"] {
-        color: #c0cada !important;
-    }
-    /* Keep focus indicators visible for keyboard users. */
-    button:focus-visible, input:focus-visible, select:focus-visible {
-        outline: 2px solid #ff91a6 !important;
-        outline-offset: 2px !important;
-    }
-    @media (prefers-reduced-transparency: reduce) {
-        .hero, .panel, .stat, [data-testid="stSidebar"], div[data-testid="stForm"] {
-            backdrop-filter: none;
-            -webkit-backdrop-filter: none;
-            background-color: rgba(9, 17, 31, .96);
-        }
-    }
-
-    /* HeartIQ glass-dashboard refinement */
-    [data-testid="stSidebar"] {
-        background: linear-gradient(160deg, rgba(23, 34, 59, .88), rgba(9, 14, 29, .82)) !important;
-        box-shadow: 12px 0 45px rgba(0,0,0,.24), inset -1px 0 rgba(255,255,255,.10);
-    }
-    [data-testid="stSidebar"] [data-testid="stRadio"] > label {
-        color: #cbd5e8 !important;
-        font-weight: 700;
-        letter-spacing: .12em;
-        font-size: .72rem;
-    }
-    [data-testid="stSidebar"] [role="radiogroup"] label {
-        border: 1px solid transparent;
-        border-radius: 14px;
-        padding: .55rem .65rem;
-        margin: .18rem 0;
-        transition: background .2s ease, border-color .2s ease;
-    }
-    [data-testid="stSidebar"] [role="radiogroup"] label:hover {
-        background: rgba(255,255,255,.08);
-        border-color: rgba(255,255,255,.12);
-    }
-    .block-container {
-        max-width: 1500px;
-        padding-top: 1.35rem;
-        padding-bottom: 3rem;
-    }
-    .hero {
-        min-height: 255px;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        border: 1px solid rgba(255, 170, 195, .32);
-        background:
-          linear-gradient(105deg, rgba(17, 19, 39, .88), rgba(38, 24, 51, .58) 56%, rgba(12, 24, 43, .42));
-        box-shadow: 0 22px 70px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.16);
-        backdrop-filter: blur(20px) saturate(155%);
-        -webkit-backdrop-filter: blur(20px) saturate(155%);
-    }
-    .hero:after {
-        content: "♥";
-        right: 5%;
-        top: -55px;
-        font-size: clamp(150px, 20vw, 260px);
-        color: rgba(255, 135, 165, .09);
-        text-shadow: 0 0 55px rgba(255, 74, 119, .18);
-    }
-    .pill {
-        border-color: rgba(255,150,177,.48);
-        background: rgba(255,83,126,.18);
-        box-shadow: inset 0 1px 0 rgba(255,255,255,.10);
-    }
-    .panel, .stat, div[data-testid="stMetric"],
-    div[data-testid="stForm"], div[data-testid="stExpander"] {
-        background: linear-gradient(145deg, rgba(45, 48, 75, .72), rgba(15, 20, 39, .70)) !important;
-        border: 1px solid rgba(232, 224, 255, .23) !important;
-        box-shadow: 0 18px 48px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.13);
-        backdrop-filter: blur(22px) saturate(155%);
-        -webkit-backdrop-filter: blur(22px) saturate(155%);
-    }
-    .panel { border-radius: 20px; }
-    .stat { border-radius: 18px; }
-    .panel-title, .stat-value, .hero h1 { text-shadow: 0 2px 18px rgba(0,0,0,.22); }
-    .panel-sub, .stat-note, .small-muted { color: #d0d5e5 !important; }
-    .stat-label { color: #d9dced !important; }
-    .disclaimer {
-        background: rgba(25, 42, 59, .68);
-        border-color: rgba(112, 218, 232, .28);
-        color: #e0e9f4;
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-    }
-    div[data-testid="stNumberInput"] input,
-    div[data-testid="stSelectbox"] > div > div,
-    div[data-testid="stTextInput"] input,
-    div[data-testid="stTextArea"] textarea {
-        background: rgba(15, 20, 39, .78) !important;
-        color: #f7f7ff !important;
-        border: 1px solid rgba(228, 224, 255, .27) !important;
-        border-radius: 13px !important;
-        min-height: 2.8rem;
-    }
-    div[data-testid="stNumberInput"] input::placeholder,
-    div[data-testid="stTextInput"] input::placeholder,
-    div[data-testid="stTextArea"] textarea::placeholder {
-        color: #b8bfd2 !important;
-    }
-    div[data-testid="stForm"] {
-        padding: 1.1rem 1.15rem .8rem;
-        border-radius: 22px;
-    }
-    div[data-testid="stFormSubmitButton"] button,
-    div.stButton > button {
-        min-height: 2.85rem;
-        border-radius: 999px;
-        background: linear-gradient(105deg, #ff6688, #c93b70) !important;
-        border: 1px solid rgba(255, 208, 220, .48) !important;
-        box-shadow: 0 10px 30px rgba(231, 54, 105, .30), inset 0 1px 0 rgba(255,255,255,.25);
-    }
-    div[data-testid="stFormSubmitButton"] button:hover,
-    div.stButton > button:hover {
-        filter: brightness(1.10);
-        transform: translateY(-1px);
-    }
-    [data-testid="stMarkdownContainer"] p,
-    [data-testid="stMarkdownContainer"] li,
-    [data-testid="stWidgetLabel"] p,
-    label { color: #f0f1fa; }
-    [data-testid="stCaptionContainer"] { color: #c7cde0 !important; }
-    [data-testid="stAlert"] {
-        background: rgba(20, 31, 52, .82);
-        border: 1px solid rgba(225,235,255,.20);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-    }
-    @media (max-width: 900px) {
-        .block-container { padding-left: 1rem; padding-right: 1rem; }
-        .hero { min-height: 220px; padding: 1.4rem; }
-        .hero:after { right: -2%; top: 5px; font-size: 130px; }
-    }
-    @media (prefers-reduced-transparency: reduce) {
-        .hero, .panel, .stat, div[data-testid="stMetric"],
-        div[data-testid="stForm"], div[data-testid="stExpander"] {
-            backdrop-filter: none;
-            -webkit-backdrop-filter: none;
-            background: rgba(13, 19, 35, .97) !important;
-        }
-    }
-
-
-    /* Reference-inspired HeartIQ dashboard composition */
-    [data-testid="stSidebar"] {
-        background: linear-gradient(160deg, rgba(30, 43, 70, .90), rgba(12, 16, 34, .86)) !important;
-        border: 1px solid rgba(210,225,255,.24);
-        border-radius: 0 26px 26px 0;
-        box-shadow: 12px 0 55px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.14);
-    }
-    [data-testid="stSidebar"] .brand { font-size: 1.7rem; }
-    [data-testid="stSidebar"] .brand:before { content: "♡ "; color:#ff7c99; }
-    [data-testid="stSidebar"] .side-caption { letter-spacing: 0; text-transform:none; font-size:.78rem; }
-    [data-testid="stSidebar"] [role="radiogroup"] label {
-        background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.055);
-        border-radius: 14px; padding: .72rem .8rem; margin: .35rem 0;
-    }
-    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
-        background: linear-gradient(100deg, rgba(255,104,137,.78), rgba(104,66,104,.72));
-        border-color: rgba(255,190,205,.35); box-shadow: 0 8px 25px rgba(255,74,119,.18);
-    }
-    .block-container { max-width: 1600px; padding-top: .8rem; padding-bottom: 2rem; }
-    .hero-layout {
-        min-height: 300px; margin: 0 0 1rem; padding: 2.2rem 2.4rem;
-        border: 1px solid rgba(255,190,210,.30); border-radius: 26px;
-        position: relative; overflow: hidden;
-        background:
-          linear-gradient(90deg, rgba(9,11,26,.96) 0%, rgba(14,13,32,.84) 38%, rgba(21,13,32,.30) 75%, rgba(12,12,26,.25) 100%),
-          url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg") 76% 42% / cover no-repeat,
-          rgba(9,12,26,.92);
-        box-shadow: 0 22px 70px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.16);
-    }
-    .hero-copy { max-width: 48%; position:relative; z-index:1; }
-    .hero-kicker { color:#ffc1d0; font-size:.72rem; letter-spacing:.15em; font-weight:700; }
-    .hero-layout h1 { font-size:clamp(2.6rem,5vw,4rem); line-height:1.02; letter-spacing:-.045em; margin:.8rem 0 .7rem; }
-    .hero-layout h1 span { color:#ff7897; }
-    .hero-layout p { color:#e1ddea; font-size:1.05rem; line-height:1.4; }
-    .hero-note {
-        display:inline-block; margin-top:.7rem; padding:.65rem 1rem;
-        border:1px solid rgba(255,160,190,.35); border-radius:999px;
-        color:#ffe5ec; background:rgba(255,255,255,.08); backdrop-filter:blur(14px);
-        font-size:.7rem; letter-spacing:.08em;
-    }
-    .glass-heading { display:flex; gap:.8rem; align-items:center; padding:.75rem .9rem; margin:.1rem 0 .5rem; color:#fff; font-size:1.2rem; }
-    .glass-heading small { display:block; color:#d1ccdf; font-size:.76rem; font-weight:400; margin-top:.15rem; }
-    .glass-icon { font-size:1.8rem; color:#f7c5d5; }
-    .side-glass-card {
-        border:1px solid rgba(230,220,255,.25); border-radius:20px; padding:1.15rem 1.1rem;
-        margin:.2rem 0 .85rem; background:linear-gradient(145deg,rgba(65,54,86,.74),rgba(25,24,48,.76));
-        box-shadow:0 15px 40px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.14);
-        backdrop-filter:blur(22px) saturate(150%); -webkit-backdrop-filter:blur(22px) saturate(150%);
-    }
-    .side-card-title { color:#fff; font-weight:700; font-size:.98rem; margin-bottom:.7rem; }
-    .side-glass-card p { color:#ddd8e8; font-size:.82rem; line-height:1.55; margin:0; }
-    .side-card-foot { color:#bfc3d5; font-size:.72rem; margin-top:.8rem; }
-    .side-glass-card ul { padding-left:1.1rem; margin:.3rem 0 0; color:#e7e3ef; font-size:.8rem; line-height:1.8; }
-    .side-glass-card li::marker { color:#70dfb0; }
-    .side-glass-card.warning { border-color:rgba(255,170,110,.34); }
-    .inner-page-head { padding:.5rem 0 1rem; }
-    div[data-testid="stForm"] {
-        padding:1rem 1.05rem .8rem; border-radius:22px;
-        background:linear-gradient(145deg,rgba(76,65,96,.72),rgba(24,25,49,.76)) !important;
-    }
-    div[data-testid="stNumberInput"] input, div[data-testid="stSelectbox"] > div > div {
-        min-height:2.45rem; border-radius:12px !important; background:rgba(29,30,55,.62) !important;
-    }
-    div[data-testid="stWidgetLabel"] p { font-size:.82rem; font-weight:600; }
-    div[data-testid="stFormSubmitButton"] button {
-        min-height:2.8rem; border-radius:999px; padding:0 2rem;
-        background:linear-gradient(100deg,#ff6688,#c33b70) !important;
-    }
-    @media (max-width:1050px) { .hero-copy { max-width:65%; } .hero-layout { background-position:65% center; } }
-    @media (max-width:760px) { .hero-copy { max-width:100%; } .hero-layout { padding:1.4rem; min-height:260px; } }
-
-
-    /* TRUE LIQUID-GLASS OVERRIDE — transparent surfaces, visible backdrop, optical highlights */
-    :root {
-        --glass-edge: rgba(255,255,255,.30);
-        --glass-fill: rgba(255,255,255,.105);
-        --glass-shadow: 0 22px 60px rgba(0,0,0,.30);
-    }
-
-    /* Let the heart artwork remain visible behind the glass instead of painting over it. */
-    [data-testid="stAppViewContainer"],
-    [data-testid="stMain"],
-    [data-testid="stMainBlockContainer"],
-    .block-container,
-    [data-testid="stVerticalBlock"],
-    [data-testid="stHorizontalBlock"] {
-        background-color: transparent !important;
-    }
-
-    /* Glass surfaces: high blur + low-opacity tint + bright top edge. */
-    .panel, .stat, .side-glass-card,
-    div[data-testid="stMetric"],
-    div[data-testid="stForm"],
-    div[data-testid="stExpander"],
-    [data-testid="stAlert"] {
-        position: relative;
-        overflow: hidden;
-        background:
-            linear-gradient(135deg, rgba(255,255,255,.17), rgba(255,255,255,.045) 42%, rgba(255,255,255,.075)),
-            rgba(23, 27, 51, .24) !important;
-        border: 1px solid var(--glass-edge) !important;
-        box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255,255,255,.34),
-                    inset 0 -1px 0 rgba(255,255,255,.07) !important;
-        backdrop-filter: blur(32px) saturate(180%) contrast(108%) !important;
-        -webkit-backdrop-filter: blur(32px) saturate(180%) contrast(108%) !important;
-    }
-    .panel::before, .stat::before, .side-glass-card::before,
-    div[data-testid="stMetric"]::before, div[data-testid="stForm"]::before {
-        content: "";
-        position: absolute;
-        inset: 0 0 auto 0;
-        height: 1px;
-        pointer-events: none;
-        background: linear-gradient(90deg, transparent, rgba(255,255,255,.72), transparent);
-        opacity: .8;
-    }
-    .panel, .side-glass-card { border-radius: 24px !important; }
-    .stat, div[data-testid="stMetric"] { border-radius: 20px !important; }
-
-    /* The hero is a transparent glass window over the anatomical image. */
-    .hero-layout {
-        background:
-            linear-gradient(90deg, rgba(10,11,28,.48), rgba(20,13,34,.20) 62%, rgba(10,12,27,.10)),
-            url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg") 76% 42% / cover no-repeat !important;
-        border: 1px solid rgba(255,255,255,.38) !important;
-        box-shadow: 0 28px 80px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.42) !important;
-    }
-
-    /* Sidebar is also glass, not a solid dark slab. */
-    [data-testid="stSidebar"] > div {
-        background: linear-gradient(145deg, rgba(255,255,255,.14), rgba(255,255,255,.035)),
-                    rgba(15,20,42,.30) !important;
-        border-right: 1px solid rgba(255,255,255,.30) !important;
-        backdrop-filter: blur(34px) saturate(185%) !important;
-        -webkit-backdrop-filter: blur(34px) saturate(185%) !important;
-        box-shadow: inset -1px 0 rgba(255,255,255,.15), 12px 0 50px rgba(0,0,0,.20);
-    }
-
-    /* Inputs look like inset glass controls but retain normal Streamlit behavior. */
-    div[data-testid="stNumberInput"] input,
-    div[data-testid="stSelectbox"] > div > div,
-    div[data-testid="stTextInput"] input,
-    div[data-testid="stTextArea"] textarea {
-        background: rgba(13,17,38,.30) !important;
-        border: 1px solid rgba(255,255,255,.28) !important;
-        box-shadow: inset 0 1px 8px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.12) !important;
-        backdrop-filter: blur(18px) !important;
-        -webkit-backdrop-filter: blur(18px) !important;
-    }
-
-    /* Pink-violet glass CTA with a reflective edge. */
-    div[data-testid="stFormSubmitButton"] button,
-    div.stButton > button {
-        background: linear-gradient(110deg, rgba(255,111,157,.88), rgba(172,92,190,.78)) !important;
-        border: 1px solid rgba(255,255,255,.42) !important;
-        box-shadow: 0 12px 32px rgba(220,75,145,.28), inset 0 1px 0 rgba(255,255,255,.48) !important;
-        backdrop-filter: blur(16px) !important;
-        -webkit-backdrop-filter: blur(16px) !important;
-    }
-
-    /* Keep labels bright enough over imagery and translucent surfaces. */
-    [data-testid="stWidgetLabel"] p,
-    [data-testid="stMarkdownContainer"] p,
-    [data-testid="stMarkdownContainer"] li,
-    label { color: rgba(250,248,255,.96) !important; }
-    [data-testid="stCaptionContainer"] { color: rgba(224,222,240,.88) !important; }
-
-    @media (prefers-reduced-transparency: reduce) {
-        .panel, .stat, .side-glass-card, div[data-testid="stMetric"],
-        div[data-testid="stForm"], [data-testid="stSidebar"] > div {
-            backdrop-filter: none !important;
-            -webkit-backdrop-filter: none !important;
-            background: rgba(20,24,44,.94) !important;
-        }
-    }
-
+    .small-muted { color:#91a0b8; font-size:.78rem; }
     footer { visibility: hidden; }
     </style>
     """,
@@ -608,9 +239,83 @@ def predict_heart_disease_prob(orange_model, values_map: dict):
     return probability, neg_probability, list(probs), pos_idx, row
 
 
+# ------------------------------ Sidebar ------------------------------
+with st.sidebar:
+    st.markdown('<div class="brand">Heart<span>IQ</span></div>', unsafe_allow_html=True)
+    st.markdown('<div class="side-caption">Cardiovascular analytics</div>', unsafe_allow_html=True)
+    st.write("")
+    page = st.radio(
+        "WORKSPACE",
+        ["Overview", "Patient assessment", "Prediction analytics", "Model information"],
+        key="active_page",
+        label_visibility="visible",
+    )
+    st.write("")
+    st.markdown("---")
+    st.markdown("**MODEL STATUS**")
+    model = load_model(MODEL_PATH)
+    if model is None:
+        st.error("Model file not found")
+    else:
+        st.success("Orange model loaded")
+    st.markdown('<div class="small-muted">Logistic Regression · Orange Data Mining</div>', unsafe_allow_html=True)
+    st.write("")
+    st.markdown('<div class="small-muted">Educational demonstration interface</div>', unsafe_allow_html=True)
 
+# ------------------------------ Header ------------------------------
+st.markdown(
+    """
+    <div class="hero">
+      <div class="pill">ORANGE ML · LOGISTIC REGRESSION</div>
+      <h1>Cardiovascular intelligence.</h1>
+      <p>Explore how clinical measurements are mapped into a machine-learning model.
+      Enter a sample profile, run the trained model, and inspect its statistical output.</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+st.markdown(
+    '<div class="disclaimer"><b>Educational use only.</b> This application demonstrates predictions from a model trained on a dataset. '
+    'Its output is not a medical diagnosis, a validated clinical risk score, or a substitute for advice from a qualified healthcare professional.</div>',
+    unsafe_allow_html=True,
+)
 
-def render_patient_assessment(model):
+if model is None:
+    st.error(f"`{MODEL_PATH}` was not found. Place it in the same folder as `app.py`.")
+    st.stop()
+
+# ------------------------------ Overview ------------------------------
+if page == "Overview":
+    st.markdown('<div class="eyebrow">WORKSPACE / OVERVIEW</div>', unsafe_allow_html=True)
+    st.title("Your model workspace")
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        st.markdown('<div class="stat"><div class="stat-label">Prediction engine</div><div class="stat-value">LR</div><div class="stat-note">Logistic Regression</div></div>', unsafe_allow_html=True)
+    with c2:
+        st.markdown('<div class="stat"><div class="stat-label">Input features</div><div class="stat-value">13</div><div class="stat-note">Clinical and diagnostic attributes</div></div>', unsafe_allow_html=True)
+    with c3:
+        st.markdown('<div class="stat"><div class="stat-label">Framework</div><div class="stat-value">Orange</div><div class="stat-note">Model inference backend</div></div>', unsafe_allow_html=True)
+
+    left, right = st.columns([1.35, 1])
+    with left:
+        st.markdown('<div class="panel"><div class="panel-title">How HeartIQ works</div><div class="panel-sub">A simple view of the prediction workflow</div>', unsafe_allow_html=True)
+        st.markdown("**01 · Enter a profile**  \nProvide the values used by the trained model.")
+        st.markdown("**02 · Run inference**  \nThe app maps the values to the Orange model's feature order.")
+        st.markdown("**03 · Explore the output**  \nReview the model's class probabilities and calculation details.")
+        st.markdown("</div>", unsafe_allow_html=True)
+    with right:
+        st.markdown('<div class="panel"><div class="panel-title">Quick start</div><div class="panel-sub">Ready to explore a sample prediction?</div>', unsafe_allow_html=True)
+        st.write("Open **Patient assessment** from the sidebar to enter the 13 model inputs.")
+        if st.button("Open patient assessment", use_container_width=True):
+            st.session_state["go_to_assessment"] = True
+            st.rerun()
+        st.markdown("</div>", unsafe_allow_html=True)
+    st.markdown("### Model workflow")
+    st.progress(1.0)
+    st.caption("Interface overview · Model file detected and ready")
+
+# ------------------------------ Patient assessment ------------------------------
+elif page == "Patient assessment":
     st.markdown('<div class="eyebrow">WORKSPACE / PATIENT ASSESSMENT</div>', unsafe_allow_html=True)
     st.title("Patient profile")
     st.markdown('<div class="panel-sub">Enter the 13 attributes expected by the trained model. Defaults are example values.</div>', unsafe_allow_html=True)
@@ -701,91 +406,6 @@ def render_patient_assessment(model):
             sigmoid = 1 / (1 + math.exp(-logit))
             st.write(f"Log-odds / logit: `{logit:.5f}`")
             st.write(f"Sigmoid check: `{sigmoid:.6f}`")
-
-# ------------------------------ Sidebar ------------------------------
-with st.sidebar:
-    st.markdown('<div class="brand">Heart<span>IQ</span></div>', unsafe_allow_html=True)
-    st.markdown('<div class="side-caption">Cardiovascular analytics</div>', unsafe_allow_html=True)
-    st.write("")
-    page = st.radio(
-        "WORKSPACE",
-        ["Overview", "Patient assessment", "Prediction analytics", "Model information"],
-        key="active_page",
-        label_visibility="visible",
-    )
-    st.write("")
-    st.markdown("---")
-    st.markdown("**MODEL STATUS**")
-    model = load_model(MODEL_PATH)
-    if model is None:
-        st.error("Model file not found")
-    else:
-        st.success("Orange model loaded")
-    st.markdown('<div class="small-muted">Logistic Regression · Orange Data Mining</div>', unsafe_allow_html=True)
-    st.write("")
-    st.markdown('<div class="small-muted">Educational demonstration interface</div>', unsafe_allow_html=True)
-
-# ------------------------------ Header ------------------------------
-if page == "Overview":
-    st.markdown(
-        """
-        <section class="hero-layout">
-          <div class="hero-copy">
-            <div class="hero-kicker">CARDIOVASCULAR RISK ANALYTICS</div>
-            <h1>Your Heart.<br><span>Our Analysis.</span></h1>
-            <p>Advanced Machine Learning for<br>Cardiovascular Risk Prediction</p>
-            <div class="hero-note">POWERED BY ORANGE · LOGISTIC REGRESSION</div>
-          </div>
-        </section>
-        """,
-        unsafe_allow_html=True,
-    )
-else:
-    st.markdown(
-        '<div class="inner-page-head"><span class="hero-kicker">HEARTIQ · CARDIOVASCULAR ANALYTICS</span></div>',
-        unsafe_allow_html=True,
-    )
-
-# ------------------------------ Overview ------------------------------
-if page == "Overview":
-    main_col, info_col = st.columns([2.55, 0.85], gap="medium")
-    with main_col:
-        st.markdown(
-            '<div class="glass-heading"><span class="glass-icon">♟</span><div><b>Patient Input</b><small>Enter the patient details below</small></div></div>',
-            unsafe_allow_html=True,
-        )
-        render_patient_assessment(model)
-    with info_col:
-        st.markdown(
-            """
-            <div class="side-glass-card">
-              <div class="side-card-title">ⓘ &nbsp; About This Project</div>
-              <p>A machine learning model that predicts the risk of heart disease using clinical parameters, built with Orange Data Mining.</p>
-              <div class="side-card-foot">Educational project · Model demonstration</div>
-            </div>
-            <div class="side-glass-card highlights">
-              <div class="side-card-title">★ &nbsp; Key Highlights</div>
-              <ul>
-                <li>Logistic Regression Model</li>
-                <li>Interactive Dashboard</li>
-                <li>Detailed Analysis</li>
-                <li>Educational Purpose</li>
-              </ul>
-            </div>
-            <div class="side-glass-card warning">
-              <div class="side-card-title">⚠ &nbsp; Disclaimer</div>
-              <p>This is an educational demonstration and not a clinical diagnosis.</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        if st.button("Open full assessment", use_container_width=True):
-            st.session_state["active_page"] = "Patient assessment"
-            st.rerun()
-
-# ------------------------------ Patient assessment ------------------------------
-elif page == "Patient assessment":
-    render_patient_assessment(model)
 
 # ------------------------------ Prediction analytics ------------------------------
 elif page == "Prediction analytics":
