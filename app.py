@@ -1,448 +1,72 @@
-import math
-import os
-import pickle
-import re
+.stApp {
+    background:
+        radial-gradient(circle at 15% 20%,
+            rgba(230, 65, 105, 0.18), transparent 35%),
+        radial-gradient(circle at 85% 75%,
+            rgba(90, 110, 180, 0.20), transparent 40%),
+        #080D19;
+    color: #F8FAFC;
+}
 
-import numpy as np
-import Orange
-import streamlit as st
+.block-container {
+    max-width: 1200px;
+    padding-top: 2rem;
+}
 
-# ------------------------------------------------------------
-# HeartIQ | Cardiovascular Risk Analytics
-# Educational demonstration only. Not a clinical diagnostic tool.
-# Keep heart_model.pkcls in the same folder as this file.
-# ------------------------------------------------------------
+.hero-card,
+.section-card {
+    background: rgba(255, 255, 255, 0.075);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    border-radius: 24px;
+    box-shadow:
+        0 15px 45px rgba(0, 0, 0, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
 
-st.set_page_config(
-    page_title="HeartIQ | Cardiovascular Analytics",
-    page_icon="🫀",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
+.hero-card {
+    padding: 2.5rem;
+    margin-bottom: 1.5rem;
+}
 
-MODEL_PATH = "heart_model.pkcls"
+.section-card {
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
 
-st.session_state.setdefault("active_page", "Overview")
-st.session_state.setdefault("go_to_assessment", False)
+.hero-title {
+    color: white;
+    font-size: 2.8rem;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+}
 
-if st.session_state["go_to_assessment"]:
-    st.session_state["active_page"] = "Patient assessment"
-    st.session_state["go_to_assessment"] = False
+.hero-sub {
+    color: #C5CCDA;
+    font-size: 1rem;
+    line-height: 1.7;
+}
 
-# ------------------------------ Styling ------------------------------
-st.markdown(
-    """
-    <style>
-    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+div[data-testid="stMetric"] {
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 18px;
+    padding: 1.2rem;
+}
 
-    :root {
-        --bg: #080d18;
-        --panel: rgba(17, 26, 44, .82);
-        --panel-2: #111c30;
-        --line: rgba(148, 163, 184, .16);
-        --muted: #91a0b8;
-        --text: #edf3ff;
-        --accent: #ff5576;
-        --accent-2: #ff8b6a;
-        --cyan: #5ed7e8;
-    }
-    html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
-    .stApp {
-        background:
-          radial-gradient(circle at 88% 0%, rgba(255, 70, 112, .13), transparent 28%),
-          radial-gradient(circle at 0% 45%, rgba(50, 143, 190, .10), transparent 30%),
-          var(--bg);
-        color: var(--text);
-    }
-    [data-testid="stHeader"] { background: transparent; }
-    [data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #0d1628 0%, #0a1120 100%);
-        border-right: 1px solid var(--line);
-    }
-    [data-testid="stSidebar"] > div { padding-top: 1.4rem; }
-    .block-container { max-width: 1380px; padding-top: 2rem; padding-bottom: 4rem; }
-    h1, h2, h3 { font-family: 'Space Grotesk', sans-serif !important; color: #f5f7ff; }
-    p, label, span { color: inherit; }
-    .brand {
-        font-family: 'Space Grotesk', sans-serif;
-        font-size: 1.45rem; font-weight: 700; letter-spacing: -.04em;
-        color: #fff; margin-bottom: .15rem;
-    }
-    .brand span { color: var(--accent); }
-    .side-caption { color: var(--muted); font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; }
-    .eyebrow {
-        color: #ff91a6; font-size: .72rem; font-weight: 700;
-        letter-spacing: .17em; text-transform: uppercase; margin-bottom: .45rem;
-    }
-    .hero {
-        border: 1px solid rgba(255, 105, 137, .25);
-        background: linear-gradient(115deg, rgba(108, 29, 59, .42), rgba(17, 29, 49, .88) 58%, rgba(18, 48, 64, .55));
-        border-radius: 24px; padding: 2rem 2.2rem; margin-bottom: 1.2rem;
-        box-shadow: 0 22px 65px rgba(0,0,0,.24);
-        position: relative; overflow: hidden;
-    }
-    .hero:after {
-        content: "♥"; position: absolute; right: 4%; top: -35px;
-        font-size: 190px; color: rgba(255,255,255,.035); transform: rotate(-12deg);
-    }
-    .hero h1 { font-size: clamp(2rem, 4vw, 3.1rem); margin: 0 0 .45rem 0; }
-    .hero p { color: #c3cee0; max-width: 720px; margin: 0; line-height: 1.65; }
-    .pill {
-        display: inline-block; border: 1px solid rgba(255,130,155,.38);
-        background: rgba(255,85,118,.12); color: #ff9caf;
-        border-radius: 999px; padding: .32rem .72rem; font-size: .7rem;
-        font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
-        margin-bottom: .8rem;
-    }
-    .panel {
-        background: var(--panel); border: 1px solid var(--line);
-        border-radius: 18px; padding: 1.2rem 1.3rem;
-        box-shadow: 0 12px 35px rgba(0,0,0,.16); margin-bottom: 1rem;
-    }
-    .panel-title { color: #f4f7ff; font-weight: 700; font-size: 1rem; margin-bottom: .2rem; }
-    .panel-sub { color: var(--muted); font-size: .82rem; margin-bottom: .9rem; }
-    .stat {
-        background: linear-gradient(145deg, rgba(22,35,57,.96), rgba(13,23,40,.96));
-        border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.1rem;
-        min-height: 108px;
-    }
-    .stat-label { color: #91a0b8; font-size: .76rem; text-transform: uppercase; letter-spacing: .1em; }
-    .stat-value { color: #fff; font-family: 'Space Grotesk'; font-size: 1.8rem; font-weight: 700; margin-top: .25rem; }
-    .stat-note { color: #9eacc1; font-size: .75rem; margin-top: .1rem; }
-    .section-kicker {
-        color: #ff829b; font-size: .73rem; font-weight: 700;
-        letter-spacing: .14em; text-transform: uppercase; margin: .4rem 0 .8rem;
-    }
-    .disclaimer {
-        border: 1px solid rgba(94,215,232,.2); border-left: 3px solid var(--cyan);
-        border-radius: 12px; background: rgba(20,55,69,.28);
-        color: #b9c9d8; padding: .85rem 1rem; font-size: .82rem; line-height: 1.5;
-        margin: .8rem 0 1.2rem;
-    }
-    div[data-testid="stNumberInput"] input, div[data-testid="stSelectbox"] > div > div {
-        background: #0c1729 !important; color: #edf3ff !important;
-        border: 1px solid rgba(148,163,184,.24) !important; border-radius: 11px !important;
-    }
-    div[data-testid="stNumberInput"] input:focus, div[data-testid="stSelectbox"] > div > div:focus-within {
-        border-color: #ff718d !important; box-shadow: 0 0 0 2px rgba(255,85,118,.15) !important;
-    }
-    div.stButton > button, div[data-testid="stFormSubmitButton"] button {
-        border-radius: 12px; border: 1px solid rgba(255,180,193,.3);
-        background: linear-gradient(100deg, #f04468, #c52d59);
-        color: white; font-weight: 700; padding: .68rem 1.1rem;
-        box-shadow: 0 8px 24px rgba(225,29,72,.22); transition: .18s ease;
-    }
-    div.stButton > button:hover, div[data-testid="stFormSubmitButton"] button:hover {
-        transform: translateY(-2px); border-color: #ff9caf; color: white;
-        box-shadow: 0 12px 28px rgba(225,29,72,.32);
-    }
-    div[data-testid="stMetric"] {
-        background: #101b2e; border: 1px solid var(--line);
-        padding: .9rem 1rem; border-radius: 14px;
-    }
-    [data-testid="stProgressBar"] > div > div { background: linear-gradient(90deg, #f04468, #ff9b72); }
-    .gauge-wrap { display:flex; align-items:center; justify-content:center; padding:1.2rem 0 .4rem; }
-    .gauge {
-        width: 205px; height: 205px; border-radius: 50%;
-        display:flex; align-items:center; justify-content:center;
-        background: conic-gradient(#ff6381 var(--pct), #24334b 0);
-        position:relative; box-shadow: 0 0 40px rgba(255,85,118,.12);
-    }
-    .gauge:before { content:""; position:absolute; inset:13px; border-radius:50%; background:#0e192b; border:1px solid rgba(148,163,184,.16); }
-    .gauge-inner { position:relative; text-align:center; }
-    .gauge-number { color:#fff; font-family:'Space Grotesk'; font-size:2.35rem; font-weight:700; line-height:1.1; }
-    .gauge-caption { color:#9eacc1; font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; margin-top:.35rem; }
-    .small-muted { color:#91a0b8; font-size:.78rem; }
-    footer { visibility: hidden; }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+div.stButton > button[kind="primary"] {
+    background: linear-gradient(110deg, #F36B89, #B83D70);
+    color: white;
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 16px;
+    padding: 0.8rem 1.5rem;
+    font-weight: 700;
+    transition: all 0.25s ease;
+}
 
-# ------------------------------ Model ------------------------------
-@st.cache_resource
-def load_model(path: str):
-    if not os.path.exists(path):
-        return None
-    with open(path, "rb") as f:
-        return pickle.load(f)
-
-
-def normalize_name(name: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", name.lower())
-
-
-def format_scalar_label(val) -> str:
-    num = float(val)
-    return str(int(num)) if num.is_integer() else str(num)
-
-
-def predict_heart_disease_prob(orange_model, values_map: dict):
-    domain = orange_model.domain
-    normalized_lookup = {normalize_name(k): v for k, v in values_map.items()}
-
-    def lookup_feature_value(attr_name: str):
-        if attr_name in values_map:
-            return values_map[attr_name]
-        norm = normalize_name(attr_name)
-        if norm in normalized_lookup:
-            return normalized_lookup[norm]
-        if "=" in attr_name:
-            base_part, cat_part = attr_name.split("=", 1)
-            base_norm = normalize_name(base_part)
-            if base_norm in normalized_lookup:
-                selected_val = normalized_lookup[base_norm]
-                if selected_val is not None and not np.isnan(float(selected_val)):
-                    return 1.0 if format_scalar_label(selected_val) == cat_part.strip() else 0.0
-        return np.nan
-
-    def to_orange_value(attr, raw_val) -> float:
-        if raw_val is None:
-            return np.nan
-        try:
-            num_val = float(raw_val)
-        except (TypeError, ValueError):
-            return np.nan
-        if np.isnan(num_val) or np.isinf(num_val):
-            return np.nan
-        if attr.is_discrete:
-            label = format_scalar_label(num_val)
-            if label in attr.values:
-                return float(attr.values.index(label))
-            str_raw = str(raw_val)
-            if str_raw in attr.values:
-                return float(attr.values.index(str_raw))
-            return np.nan
-        return num_val
-
-    row = []
-    missing = []
-    for attr in domain.attributes:
-        raw = lookup_feature_value(attr.name)
-        converted = to_orange_value(attr, raw)
-        if np.isnan(converted) or np.isinf(converted):
-            missing.append(attr.name)
-        row.append(converted)
-
-    if missing:
-        raise ValueError("Missing or invalid model attributes: " + ", ".join(missing))
-
-    table = Orange.data.Table.from_list(domain, [row])
-    probs = orange_model(table[0], orange_model.Probs)
-    pos_idx = 1 if len(probs) > 1 else 0
-    class_var = domain.class_var
-    if class_var is not None and class_var.is_discrete and "1" in class_var.values:
-        pos_idx = class_var.values.index("1")
-    probability = float(probs[pos_idx])
-    neg_idx = 0 if (len(probs) > 1 and pos_idx == 1) else (1 if len(probs) > 1 else 0)
-    neg_probability = float(probs[neg_idx]) if len(probs) > 1 else 1.0 - probability
-    return probability, neg_probability, list(probs), pos_idx, row
-
-
-# ------------------------------ Sidebar ------------------------------
-with st.sidebar:
-    st.markdown('<div class="brand">Heart<span>IQ</span></div>', unsafe_allow_html=True)
-    st.markdown('<div class="side-caption">Cardiovascular analytics</div>', unsafe_allow_html=True)
-    st.write("")
-    page = st.radio(
-        "WORKSPACE",
-        ["Overview", "Patient assessment", "Prediction analytics", "Model information"],
-        key="active_page",
-        label_visibility="visible",
-    )
-    st.write("")
-    st.markdown("---")
-    st.markdown("**MODEL STATUS**")
-    model = load_model(MODEL_PATH)
-    if model is None:
-        st.error("Model file not found")
-    else:
-        st.success("Orange model loaded")
-    st.markdown('<div class="small-muted">Logistic Regression · Orange Data Mining</div>', unsafe_allow_html=True)
-    st.write("")
-    st.markdown('<div class="small-muted">Educational demonstration interface</div>', unsafe_allow_html=True)
-
-# ------------------------------ Header ------------------------------
-st.markdown(
-    """
-    <div class="hero">
-      <div class="pill">ORANGE ML · LOGISTIC REGRESSION</div>
-      <h1>Cardiovascular intelligence.</h1>
-      <p>Explore how clinical measurements are mapped into a machine-learning model.
-      Enter a sample profile, run the trained model, and inspect its statistical output.</p>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-st.markdown(
-    '<div class="disclaimer"><b>Educational use only.</b> This application demonstrates predictions from a model trained on a dataset. '
-    'Its output is not a medical diagnosis, a validated clinical risk score, or a substitute for advice from a qualified healthcare professional.</div>',
-    unsafe_allow_html=True,
-)
-
-if model is None:
-    st.error(f"`{MODEL_PATH}` was not found. Place it in the same folder as `app.py`.")
-    st.stop()
-
-# ------------------------------ Overview ------------------------------
-if page == "Overview":
-    st.markdown('<div class="eyebrow">WORKSPACE / OVERVIEW</div>', unsafe_allow_html=True)
-    st.title("Your model workspace")
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        st.markdown('<div class="stat"><div class="stat-label">Prediction engine</div><div class="stat-value">LR</div><div class="stat-note">Logistic Regression</div></div>', unsafe_allow_html=True)
-    with c2:
-        st.markdown('<div class="stat"><div class="stat-label">Input features</div><div class="stat-value">13</div><div class="stat-note">Clinical and diagnostic attributes</div></div>', unsafe_allow_html=True)
-    with c3:
-        st.markdown('<div class="stat"><div class="stat-label">Framework</div><div class="stat-value">Orange</div><div class="stat-note">Model inference backend</div></div>', unsafe_allow_html=True)
-
-    left, right = st.columns([1.35, 1])
-    with left:
-        st.markdown('<div class="panel"><div class="panel-title">How HeartIQ works</div><div class="panel-sub">A simple view of the prediction workflow</div>', unsafe_allow_html=True)
-        st.markdown("**01 · Enter a profile**  \nProvide the values used by the trained model.")
-        st.markdown("**02 · Run inference**  \nThe app maps the values to the Orange model's feature order.")
-        st.markdown("**03 · Explore the output**  \nReview the model's class probabilities and calculation details.")
-        st.markdown("</div>", unsafe_allow_html=True)
-    with right:
-        st.markdown('<div class="panel"><div class="panel-title">Quick start</div><div class="panel-sub">Ready to explore a sample prediction?</div>', unsafe_allow_html=True)
-        st.write("Open **Patient assessment** from the sidebar to enter the 13 model inputs.")
-        if st.button("Open patient assessment", use_container_width=True):
-            st.session_state["go_to_assessment"] = True
-            st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
-    st.markdown("### Model workflow")
-    st.progress(1.0)
-    st.caption("Interface overview · Model file detected and ready")
-
-# ------------------------------ Patient assessment ------------------------------
-elif page == "Patient assessment":
-    st.markdown('<div class="eyebrow">WORKSPACE / PATIENT ASSESSMENT</div>', unsafe_allow_html=True)
-    st.title("Patient profile")
-    st.markdown('<div class="panel-sub">Enter the 13 attributes expected by the trained model. Defaults are example values.</div>', unsafe_allow_html=True)
-
-    with st.form("patient_profile_form"):
-        st.markdown('<div class="section-kicker">01 — Baseline profile & vitals</div>', unsafe_allow_html=True)
-        a, b, c = st.columns(3)
-        with a:
-            age = st.number_input("Age (years)", 1, 120, 54, 1)
-            sex = st.selectbox("Sex", [0, 1], format_func=lambda x: "0 — Female" if x == 0 else "1 — Male")
-        with b:
-            trestbps = st.number_input("Resting blood pressure (mm Hg)", 50, 260, 130, 1)
-            chol = st.number_input("Serum cholesterol (mg/dl)", 80, 700, 240, 1)
-        with c:
-            fbs = st.selectbox("Fasting blood sugar > 120 mg/dl", [0, 1], format_func=lambda x: "0 — No" if x == 0 else "1 — Yes")
-            thalach = st.number_input("Maximum heart rate achieved (bpm)", 40, 250, 150, 1)
-
-        st.markdown('<div class="section-kicker">02 — Cardiac & diagnostic markers</div>', unsafe_allow_html=True)
-        d, e = st.columns(2)
-        with d:
-            cp = st.selectbox("Chest pain type (cp)", [0, 1, 2, 3], format_func=lambda x: {
-                0: "0 — Typical / code 0", 1: "1 — Atypical angina",
-                2: "2 — Non-anginal pain", 3: "3 — Asymptomatic / code 3"
-            }[x])
-            restecg = st.selectbox("Resting ECG (restecg)", [0, 1, 2], format_func=lambda x: {
-                0: "0 — Normal", 1: "1 — ST-T wave abnormality", 2: "2 — Left ventricular hypertrophy"
-            }[x])
-            exang = st.selectbox("Exercise-induced angina (exang)", [0, 1], format_func=lambda x: "0 — No" if x == 0 else "1 — Yes")
-        with e:
-            oldpeak = st.number_input("ST depression (oldpeak)", 0.0, 10.0, 1.0, 0.1)
-            slope = st.selectbox("Peak exercise ST slope (slope)", [0, 1, 2], format_func=lambda x: {
-                0: "0 — Upsloping / code 0", 1: "1 — Flat / code 1", 2: "2 — Downsloping / code 2"
-            }[x])
-            ca = st.selectbox("Major vessels coloured (ca)", [0, 1, 2, 3, 4])
-
-        st.markdown('<div class="section-kicker">03 — Additional marker</div>', unsafe_allow_html=True)
-        thal = st.selectbox("Thalassemia (thal)", [0, 1, 2, 3], index=2, format_func=lambda x: {
-            0: "0 — Null / code 0", 1: "1 — Fixed defect", 2: "2 — Normal", 3: "3 — Reversible defect"
-        }[x])
-
-        submitted = st.form_submit_button("Run model prediction", use_container_width=True)
-
-    if submitted:
-        values = {
-            "age": float(age), "sex": float(sex), "cp": float(cp),
-            "trestbps": float(trestbps), "chol": float(chol), "fbs": float(fbs),
-            "restecg": float(restecg), "thalach": float(thalach),
-            "exang": float(exang), "oldpeak": float(oldpeak),
-            "slope": float(slope), "ca": float(ca), "thal": float(thal),
-        }
-        try:
-            prob, neg_prob, raw_probs, pos_idx, mapped_row = predict_heart_disease_prob(model, values)
-            st.session_state["last_prediction"] = {
-                "prob": prob, "neg_prob": neg_prob, "raw_probs": raw_probs,
-                "mapped_row": mapped_row, "values": values,
-            }
-            st.success("Model inference completed.")
-        except Exception as exc:
-            st.error(f"Prediction could not be completed: {exc}")
-
-    result = st.session_state.get("last_prediction")
-    if result:
-        pct = result["prob"] * 100
-        st.markdown("### Latest model output")
-        g1, g2 = st.columns([1, 1.35])
-        with g1:
-            st.markdown(
-                f'<div class="panel"><div class="panel-title">Target class probability</div>'
-                f'<div class="gauge-wrap"><div class="gauge" style="--pct:{pct:.2f}%">'
-                f'<div class="gauge-inner"><div class="gauge-number">{pct:.1f}%</div>'
-                f'<div class="gauge-caption">Target class 1</div></div></div></div>'
-                f'<div class="small-muted" style="text-align:center">Statistical output from this trained model</div></div>',
-                unsafe_allow_html=True,
-            )
-        with g2:
-            st.markdown('<div class="panel"><div class="panel-title">Probability comparison</div><div class="panel-sub">Model class outputs</div>', unsafe_allow_html=True)
-            st.metric("Target class (1)", f"{pct:.1f}%")
-            st.progress(min(max(result["prob"], 0.0), 1.0))
-            st.metric("Non-target class (0)", f'{result["neg_prob"] * 100:.1f}%')
-            st.progress(min(max(result["neg_prob"], 0.0), 1.0))
-            st.markdown("</div>", unsafe_allow_html=True)
-        st.caption("These percentages describe the model's output classes; they should not be interpreted as a clinical diagnosis or personal medical risk.")
-        with st.expander("Inspect mapped input vector and calculation"):
-            st.write("**Mapped input vector (Orange feature order):**")
-            st.code(str(result["mapped_row"]))
-            p = min(max(result["prob"], 1e-12), 1 - 1e-12)
-            logit = math.log(p / (1 - p))
-            sigmoid = 1 / (1 + math.exp(-logit))
-            st.write(f"Log-odds / logit: `{logit:.5f}`")
-            st.write(f"Sigmoid check: `{sigmoid:.6f}`")
-
-# ------------------------------ Prediction analytics ------------------------------
-elif page == "Prediction analytics":
-    st.markdown('<div class="eyebrow">WORKSPACE / ANALYTICS</div>', unsafe_allow_html=True)
-    st.title("Prediction analytics")
-    result = st.session_state.get("last_prediction")
-    if not result:
-        st.info("No prediction is available yet. Run a model prediction from Patient assessment first.")
-    else:
-        p = result["prob"]
-        q = result["neg_prob"]
-        x, y = st.columns(2)
-        with x:
-            st.markdown('<div class="panel"><div class="panel-title">Class probability distribution</div><div class="panel-sub">Latest model output</div>', unsafe_allow_html=True)
-            st.bar_chart({"Probability": {"Target class (1)": p, "Non-target class (0)": q}}, height=260)
-            st.markdown("</div>", unsafe_allow_html=True)
-        with y:
-            st.markdown('<div class="panel"><div class="panel-title">Input profile snapshot</div><div class="panel-sub">Values supplied to the model</div>', unsafe_allow_html=True)
-            st.json(result["values"])
-            st.markdown("</div>", unsafe_allow_html=True)
-        st.caption("Visual analytics are descriptive summaries of the model output, not clinical interpretation.")
-
-# ------------------------------ Model information ------------------------------
-else:
-    st.markdown('<div class="eyebrow">WORKSPACE / MODEL INFORMATION</div>', unsafe_allow_html=True)
-    st.title("About the prediction engine")
-    left, right = st.columns(2)
-    with left:
-        st.markdown('<div class="panel"><div class="panel-title">Model architecture</div><div class="panel-sub">Current inference configuration</div>', unsafe_allow_html=True)
-        st.markdown("**Algorithm**  \nLogistic Regression")
-        st.markdown("**ML platform**  \nOrange Data Mining")
-        st.markdown("**Model artifact**  \n`heart_model.pkcls`")
-        st.markdown("**Input attributes**  \n13 features")
-        st.markdown("</div>", unsafe_allow_html=True)
-    with right:
-        st.markdown('<div class="panel"><div class="panel-title">How to read the output</div><div class="panel-sub">Understanding model probabilities</div>', unsafe_allow_html=True)
-        st.write("The model returns probabilities for its output classes. The interface displays the probability associated with target class `1` and the other class.")
-        st.write("The model's output depends on its training data, feature definitions, preprocessing, and validation quality.")
-        st.markdown("</div>", unsafe_allow_html=True)
-    st.warning("This project is an educational machine-learning demonstration. It is not a medical device and must not be used to make healthcare decisions.")
+div.stButton > button[kind="primary"]:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 30px rgba(243,107,137,0.3);
+}
