@@ -134,7 +134,6 @@ st.markdown(
         font-weight: 500 !important;
         color: #e2e8f0 !important;
     }
-    /* Hide default radio circle */
     div[data-testid="stSidebar"] div[role="radiogroup"] label > div:first-child {
         display: none;
     }
@@ -597,10 +596,12 @@ def render_patient_form_and_results(form_key: str):
             )
 
         # Row 5: Major Vessels Colored (13th attribute required by model)
-        ca = st.selectbox(
-            "🔬 Major Vessels Coloured by Fluoroscopy (ca)",
-            [0, 1, 2, 3, 4],
-        )
+        r5c1, r5c2, r5c3 = st.columns(3)
+        with r5c1:
+            ca = st.selectbox(
+                "🔬 Major Vessels Coloured (ca)",
+                [0, 1, 2, 3, 4],
+            )
 
         st.write("")
         btn_col1, btn_col2, btn_col3 = st.columns([1, 1.4, 1])
@@ -641,20 +642,28 @@ def render_patient_form_and_results(form_key: str):
     result = st.session_state.get("last_prediction")
     if result:
         pct = result["prob"] * 100
+        neg_pct = result["neg_prob"] * 100
         st.markdown('<div class="glass-card" style="margin-top:1rem;">', unsafe_allow_html=True)
         st.markdown('<div class="card-header">📊 Model Risk Prediction Output</div>', unsafe_allow_html=True)
         g1, g2 = st.columns([1, 1.4])
         with g1:
             st.markdown(
-                f'<div class="gauge-wrap"><div class="gauge" style="--pct:{pct:.2f}%">'
-                f'<div class="gauge-inner"><div class="gauge-number">{pct:.1f}%</div>'
-                f'<div class="gauge-caption">Target Class 1</div></div></div></div>',
+                f"""
+                <div class="gauge-wrap">
+                    <div class="gauge" style="--pct:{pct:.2f}%">
+                        <div class="gauge-inner">
+                            <div class="gauge-number">{pct:.1f}%</div>
+                            <div class="gauge-caption">Target Class 1</div>
+                        </div>
+                    </div>
+                </div>
+                """,
                 unsafe_allow_html=True,
             )
         with g2:
             st.metric("Target Class (1) Probability", f"{pct:.1f}%")
             st.progress(min(max(result["prob"], 0.0), 1.0))
-            st.metric("Non-Target Class (0) Probability", f'{result["neg_prob"] * 100:.1f}%')
+            st.metric("Non-Target Class (0) Probability", f"{neg_pct:.1f}%")
             st.progress(min(max(result["neg_prob"], 0.0), 1.0))
         with st.expander("Inspect mapped input vector & log-odds"):
             st.code(str(result["mapped_row"]))
@@ -664,9 +673,8 @@ def render_patient_form_and_results(form_key: str):
         st.markdown("</div>", unsafe_allow_html=True)
 
 
-# ------------------------------ Page 1: Dashboard (Matches Screenshot) ------------------------------
+# ------------------------------ Page 1: Dashboard ------------------------------
 if page == "Dashboard":
-    # Hero Banner
     st.markdown(
         """
         <div class="hero-wrapper">
@@ -711,7 +719,6 @@ if page == "Dashboard":
 
     st.write("")
 
-    # Main Split: Left = 3-col Patient Input Form | Right = About, Highlights, Disclaimer
     main_left, main_right = st.columns([2.25, 1], gap="large")
 
     with main_left:
@@ -794,4 +801,38 @@ elif page == "Model Information":
                     <b>Algorithm:</b> Logistic Regression<br>
                     <b>ML Platform:</b> Orange Data Mining<br>
                     <b>Model Artifact:</b> <code>heart_model.pkcls</code><br>
-                    <b>Input Features:</b> 13
+                    <b>Input Features:</b> 13 Clinical & Diagnostic Attributes
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with c2:
+        st.markdown(
+            """
+            <div class="glass-card">
+                <div class="card-header">Output Interpretation</div>
+                <p style="color:#cbd5e1; font-size:0.88rem; line-height:1.65;">
+                    The model computes class probabilities via a logistic sigmoid function over the weighted clinical features.
+                    Target class <code>1</code> represents the positive class in the training dataset.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+# ------------------------------ Page 5: About ------------------------------
+else:
+    st.markdown("## ℹ️ About HeartIQ")
+    st.markdown(
+        """
+        <div class="glass-card">
+            <div class="card-header">Educational ML Demonstration</div>
+            <p style="color:#cbd5e1; font-size:0.9rem; line-height:1.65;">
+                HeartIQ demonstrates how an Orange Data Mining classification model (<code>.pkcls</code>) can be deployed into an interactive web interface.
+                It is intended strictly for educational and analytical exploration and must not be used for medical decisions.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
