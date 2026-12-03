@@ -29,21 +29,25 @@ if st.session_state["go_to_assessment"]:
     st.session_state["active_page"] = "Patient Assessment"
     st.session_state["go_to_assessment"] = False
 
-# ------------------------------ Custom Glassmorphic Styling ------------------------------
+# ------------------------------ Liquid Glass Styling ------------------------------
 st.markdown(
     """
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
     :root {
-        --bg-dark: #0b0e17;
-        --glass-bg: rgba(25, 28, 43, 0.52);
-        --glass-border: rgba(255, 255, 255, 0.11);
-        --input-bg: rgba(16, 19, 31, 0.65);
-        --coral: #f26a7e;
-        --coral-glow: rgba(242, 106, 126, 0.35);
+        --glass-surface: linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.09) 0%,
+            rgba(255, 255, 255, 0.03) 50%,
+            rgba(242, 106, 126, 0.05) 100%
+        );
+        --glass-border: rgba(255, 255, 255, 0.16);
+        --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+        --glass-shadow: 0 18px 45px rgba(0, 0, 0, 0.42), 0 0 1px rgba(255, 255, 255, 0.2);
+        --coral: #f46b82;
         --text-main: #f8fafc;
-        --text-muted: #94a3b8;
+        --text-muted: #9aa7bd;
     }
 
     html, body, [class*="css"] {
@@ -51,302 +55,350 @@ st.markdown(
         color: var(--text-main);
     }
 
+    /* Deep ambient backdrop with glowing crimson & indigo light pools */
     .stApp {
         background:
-            radial-gradient(circle at 68% 24%, rgba(215, 58, 86, 0.28) 0%, rgba(120, 28, 52, 0.12) 32%, transparent 60%),
-            radial-gradient(circle at 15% 80%, rgba(30, 58, 110, 0.25) 0%, transparent 50%),
-            linear-gradient(135deg, #090c15 0%, #111526 50%, #19101c 100%);
+            radial-gradient(ellipse 52% 45% at 64% 24%, rgba(228, 52, 85, 0.34) 0%, rgba(135, 24, 52, 0.14) 52%, transparent 78%),
+            radial-gradient(ellipse 45% 42% at 88% 72%, rgba(168, 42, 78, 0.22) 0%, transparent 72%),
+            radial-gradient(ellipse 50% 45% at 22% 85%, rgba(36, 72, 138, 0.28) 0%, transparent 72%),
+            radial-gradient(ellipse 40% 35% at 18% 18%, rgba(88, 36, 112, 0.22) 0%, transparent 70%),
+            linear-gradient(160deg, #070911 0%, #0e1322 48%, #150c18 100%);
+        background-attachment: fixed;
     }
 
     [data-testid="stHeader"] {
-        background: transparent;
+        background: transparent !important;
     }
 
     .block-container {
         max-width: 1440px;
-        padding-top: 1.5rem;
+        padding-top: 1.2rem;
         padding-bottom: 3rem;
     }
 
-    /* ---------------- Sidebar ---------------- */
+    /* ---------------- Floating Liquid Glass Sidebar ---------------- */
     [data-testid="stSidebar"] {
-        background: rgba(14, 17, 28, 0.78) !important;
-        backdrop-filter: blur(20px);
-        border-right: 1px solid var(--glass-border);
+        background: linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.07) 0%,
+            rgba(18, 22, 36, 0.58) 55%,
+            rgba(255, 105, 135, 0.05) 100%
+        ) !important;
+        backdrop-filter: blur(28px) saturate(165%) !important;
+        -webkit-backdrop-filter: blur(28px) saturate(165%) !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.14) !important;
+        box-shadow: 12px 0 40px rgba(0, 0, 0, 0.45);
     }
     [data-testid="stSidebar"] > div:first-child {
-        padding-top: 1.2rem;
+        padding-top: 1.1rem;
     }
 
-    .sidebar-brand {
+    .brand-row {
         display: flex;
         align-items: center;
         gap: 12px;
-        padding: 0.4rem 0.4rem 1.4rem 0.4rem;
+        padding: 0.35rem 0.4rem 1.35rem 0.4rem;
     }
-    .brand-icon {
-        width: 40px;
-        height: 40px;
-        border-radius: 12px;
-        background: linear-gradient(135deg, rgba(242, 106, 126, 0.25), rgba(242, 106, 126, 0.08));
-        border: 1px solid rgba(242, 106, 126, 0.45);
+    .brand-badge {
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, rgba(244, 107, 130, 0.35), rgba(255, 255, 255, 0.06));
+        border: 1px solid rgba(255, 165, 180, 0.45);
+        box-shadow: var(--glass-shine), 0 8px 24px rgba(244, 107, 130, 0.28);
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.25rem;
-        box-shadow: 0 0 18px rgba(242, 106, 126, 0.25);
+        font-size: 1.3rem;
     }
-    .brand-title {
-        font-size: 1.35rem;
+    .brand-name {
+        font-size: 1.4rem;
         font-weight: 700;
         color: #ffffff;
+        letter-spacing: -0.02em;
         line-height: 1.1;
     }
-    .brand-sub {
+    .brand-tag {
         font-size: 0.65rem;
         color: var(--text-muted);
-        letter-spacing: 0.04em;
+        margin-top: 2px;
     }
 
-    /* Sidebar Radio Navigation */
     div[data-testid="stSidebar"] div[role="radiogroup"] {
         gap: 0.45rem;
     }
     div[data-testid="stSidebar"] div[role="radiogroup"] label {
-        background: transparent;
+        background: rgba(255, 255, 255, 0.02);
         border: 1px solid transparent;
-        border-radius: 12px;
-        padding: 0.65rem 0.9rem !important;
-        transition: all 0.2s ease;
+        border-radius: 14px;
+        padding: 0.68rem 0.95rem !important;
+        transition: all 0.22s ease;
         cursor: pointer;
     }
     div[data-testid="stSidebar"] div[role="radiogroup"] label:hover {
-        background: rgba(255, 255, 255, 0.05);
+        background: rgba(255, 255, 255, 0.07);
+        border-color: rgba(255, 255, 255, 0.12);
     }
-    div[data-testid="stSidebar"] div[role="radiogroup"] label[data-checked="true"],
     div[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) {
-        background: linear-gradient(90deg, rgba(242, 106, 126, 0.42), rgba(242, 106, 126, 0.16)) !important;
-        border: 1px solid rgba(242, 106, 126, 0.45) !important;
-        box-shadow: 0 6px 20px rgba(242, 106, 126, 0.18);
+        background: linear-gradient(
+            95deg,
+            rgba(244, 107, 130, 0.44) 0%,
+            rgba(244, 107, 130, 0.18) 70%,
+            rgba(255, 255, 255, 0.04) 100%
+        ) !important;
+        border: 1px solid rgba(255, 165, 180, 0.42) !important;
+        box-shadow: var(--glass-shine), 0 10px 24px rgba(244, 107, 130, 0.22);
     }
     div[data-testid="stSidebar"] div[role="radiogroup"] label p {
         font-size: 0.9rem !important;
         font-weight: 500 !important;
-        color: #e2e8f0 !important;
+        color: #f1f5f9 !important;
     }
     div[data-testid="stSidebar"] div[role="radiogroup"] label > div:first-child {
         display: none;
     }
 
-    .sidebar-footer-card {
-        margin-top: 2.5rem;
-        background: rgba(26, 30, 48, 0.65);
+    .sidebar-glass-widget {
+        margin-top: 2.2rem;
+        background: var(--glass-surface);
         border: 1px solid var(--glass-border);
-        border-radius: 16px;
-        padding: 1rem;
-    }
-    .pulse-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 0.5rem;
-        color: var(--coral);
-        font-size: 0.85rem;
+        box-shadow: var(--glass-shine), 0 14px 32px rgba(0, 0, 0, 0.35);
+        backdrop-filter: blur(22px) saturate(150%);
+        border-radius: 18px;
+        padding: 1rem 1.05rem;
     }
 
-    /* ---------------- Top Badge & Hero ---------------- */
-    .hero-wrapper {
+    /* ---------------- Floating Glass Hero Banner ---------------- */
+    .liquid-hero {
         position: relative;
-        border-radius: 24px;
-        padding: 2.2rem 2.6rem;
-        margin-bottom: 1.4rem;
+        border-radius: 28px;
+        padding: 2.2rem 2.5rem;
+        margin-bottom: 1.25rem;
         background:
-            radial-gradient(circle at 75% 45%, rgba(242, 85, 115, 0.35), rgba(30, 22, 42, 0.72) 55%),
-            rgba(18, 22, 36, 0.65);
-        border: 1px solid var(--glass-border);
-        backdrop-filter: blur(18px);
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+            radial-gradient(circle at 72% 48%, rgba(244, 72, 106, 0.36), rgba(244, 72, 106, 0.06) 52%, transparent 75%),
+            linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.025) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        box-shadow: var(--glass-shine), 0 26px 65px rgba(0, 0, 0, 0.48);
+        backdrop-filter: blur(26px) saturate(165%);
+        -webkit-backdrop-filter: blur(26px) saturate(165%);
         overflow: hidden;
         display: flex;
         align-items: center;
         justify-content: space-between;
     }
-    .hero-content {
-        max-width: 560px;
+    .hero-left {
+        max-width: 540px;
         z-index: 2;
     }
-    .hero-title {
-        font-size: clamp(2.1rem, 3.6vw, 3.25rem);
+    .hero-h1 {
+        font-size: clamp(2.15rem, 3.6vw, 3.25rem);
         font-weight: 700;
         line-height: 1.12;
         letter-spacing: -0.03em;
-        margin: 0 0 0.75rem 0;
+        margin: 0 0 0.7rem 0;
         color: #ffffff;
     }
-    .hero-title span {
-        color: #f48c9c;
+    .hero-h1 .accent {
+        color: #f48b9c;
     }
-    .hero-sub {
-        color: #cbd5e1;
-        font-size: 1rem;
-        line-height: 1.55;
-        margin-bottom: 1.4rem;
+    .hero-desc {
+        color: #d0d9e8;
+        font-size: 0.98rem;
+        line-height: 1.5;
+        margin: 0;
     }
-    .orange-pill {
+    .powered-pill {
         position: absolute;
         top: 18px;
         right: 22px;
-        background: rgba(15, 19, 32, 0.72);
-        border: 1px solid var(--glass-border);
+        z-index: 3;
+        background: rgba(15, 19, 32, 0.55);
+        backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: var(--glass-shine);
         border-radius: 999px;
-        padding: 0.38rem 0.9rem;
-        font-size: 0.76rem;
-        color: #e2e8f0;
+        padding: 0.36rem 0.88rem;
+        font-size: 0.75rem;
+        color: #f1f5f9;
         display: flex;
         align-items: center;
-        gap: 8px;
-        z-index: 3;
+        gap: 7px;
     }
-    .orange-dot {
+    .orb-orange {
         width: 12px;
         height: 12px;
         border-radius: 50%;
-        background: linear-gradient(135deg, #ff9f1c, #ff5400);
+        background: radial-gradient(circle at 35% 35%, #ffc15e, #f97316 70%, #c2410c);
         display: inline-block;
     }
-    .green-dot {
+    .orb-green {
         width: 7px;
         height: 7px;
         border-radius: 50%;
-        background: #22c55e;
-        box-shadow: 0 0 8px #22c55e;
+        background: #4ade80;
+        box-shadow: 0 0 8px #4ade80;
         display: inline-block;
     }
 
-    /* ---------------- Glass Cards ---------------- */
-    .glass-card {
-        background: var(--glass-bg);
+    /* ---------------- Floating Glass Panels ---------------- */
+    .glass-panel {
+        background: var(--glass-surface);
         border: 1px solid var(--glass-border);
-        backdrop-filter: blur(18px);
-        border-radius: 20px;
-        padding: 1.35rem 1.45rem;
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+        box-shadow: var(--glass-shine), var(--glass-shadow);
+        backdrop-filter: blur(24px) saturate(160%);
+        -webkit-backdrop-filter: blur(24px) saturate(160%);
+        border-radius: 22px;
+        padding: 1.3rem 1.4rem;
         margin-bottom: 1rem;
+        transition: transform 0.22s ease, border-color 0.22s ease;
     }
-    .card-header {
+    .glass-panel:hover {
+        border-color: rgba(255, 255, 255, 0.26);
+    }
+
+    .panel-heading {
         display: flex;
         align-items: center;
-        gap: 10px;
-        font-size: 1.05rem;
+        gap: 9px;
+        font-size: 1.02rem;
         font-weight: 700;
         color: #ffffff;
-        margin-bottom: 0.2rem;
+        margin-bottom: 0.18rem;
     }
-    .card-sub {
-        font-size: 0.78rem;
+    .panel-caption {
+        font-size: 0.76rem;
         color: var(--text-muted);
         margin-bottom: 1rem;
     }
 
-    /* Input Tile Wrapper Styling */
+    /* Make st.form transparent so its inner floating glass tiles stand out */
     div[data-testid="stForm"] {
-        background: var(--glass-bg);
-        border: 1px solid var(--glass-border);
-        backdrop-filter: blur(18px);
-        border-radius: 22px;
-        padding: 1.5rem 1.6rem;
-        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
+        background: linear-gradient(
+            155deg,
+            rgba(255, 255, 255, 0.065) 0%,
+            rgba(255, 255, 255, 0.02) 100%
+        ) !important;
+        border: 1px solid rgba(255, 255, 255, 0.15) !important;
+        box-shadow: var(--glass-shine), 0 22px 55px rgba(0, 0, 0, 0.45) !important;
+        backdrop-filter: blur(26px) saturate(160%) !important;
+        -webkit-backdrop-filter: blur(26px) saturate(160%) !important;
+        border-radius: 26px !important;
+        padding: 1.4rem 1.5rem !important;
     }
 
-    div[data-testid="stNumberInput"], div[data-testid="stSelectbox"] {
-        background: rgba(255, 255, 255, 0.035);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 14px;
-        padding: 0.55rem 0.75rem 0.65rem 0.75rem;
-        margin-bottom: 0.35rem;
+    /* Individual floating glass input tiles */
+    div[data-testid="stNumberInput"],
+    div[data-testid="stSelectbox"] {
+        background: linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.08) 0%,
+            rgba(255, 255, 255, 0.025) 100%
+        ) !important;
+        border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        box-shadow: var(--glass-shine), 0 10px 24px rgba(0, 0, 0, 0.28) !important;
+        backdrop-filter: blur(18px) !important;
+        border-radius: 16px !important;
+        padding: 0.65rem 0.8rem 0.7rem 0.8rem !important;
+        margin-bottom: 0.45rem !important;
+        transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    div[data-testid="stNumberInput"]:hover,
+    div[data-testid="stSelectbox"]:hover {
+        transform: translateY(-2px);
+        border-color: rgba(255, 165, 180, 0.34) !important;
+        box-shadow: var(--glass-shine), 0 14px 30px rgba(0, 0, 0, 0.38) !important;
     }
 
     div[data-testid="stNumberInput"] label p,
     div[data-testid="stSelectbox"] label p {
         font-size: 0.82rem !important;
         font-weight: 600 !important;
-        color: #f1f5f9 !important;
+        color: #f8fafc !important;
     }
 
     div[data-testid="stNumberInput"] input,
     div[data-testid="stSelectbox"] > div > div {
-        background: rgba(11, 14, 24, 0.65) !important;
+        background: rgba(10, 13, 24, 0.45) !important;
         color: #e2e8f0 !important;
-        border: 1px solid rgba(255, 255, 255, 0.09) !important;
-        border-radius: 9px !important;
-        font-size: 0.84rem !important;
+        border: 1px solid rgba(255, 255, 255, 0.11) !important;
+        border-radius: 10px !important;
+        font-size: 0.83rem !important;
     }
 
-    div[data-testid="stNumberInput"] input:focus,
-    div[data-testid="stSelectbox"] > div > div:focus-within {
-        border-color: var(--coral) !important;
-        box-shadow: 0 0 0 2px rgba(242, 106, 126, 0.22) !important;
-    }
-
-    /* Buttons */
-    div.stButton > button, div[data-testid="stFormSubmitButton"] button {
-        background: linear-gradient(95deg, #e85d75 0%, #c94b65 100%) !important;
+    /* Glassy Coral Pill Buttons */
+    div.stButton > button,
+    div[data-testid="stFormSubmitButton"] button {
+        background: linear-gradient(
+            100deg,
+            rgba(244, 107, 130, 0.88) 0%,
+            rgba(206, 72, 98, 0.88) 100%
+        ) !important;
         color: #ffffff !important;
-        border: 1px solid rgba(255, 182, 193, 0.35) !important;
+        border: 1px solid rgba(255, 195, 206, 0.48) !important;
+        box-shadow: var(--glass-shine), 0 12px 30px rgba(232, 85, 115, 0.36) !important;
+        backdrop-filter: blur(14px) !important;
         border-radius: 999px !important;
         font-weight: 600 !important;
-        font-size: 0.92rem !important;
-        padding: 0.62rem 1.5rem !important;
-        box-shadow: 0 10px 28px rgba(232, 93, 117, 0.32) !important;
+        font-size: 0.9rem !important;
+        padding: 0.58rem 1.45rem !important;
         transition: all 0.2s ease !important;
     }
-    div.stButton > button:hover, div[data-testid="stFormSubmitButton"] button:hover {
+    div.stButton > button:hover,
+    div[data-testid="stFormSubmitButton"] button:hover {
         transform: translateY(-2px);
-        box-shadow: 0 14px 34px rgba(232, 93, 117, 0.45) !important;
+        border-color: rgba(255, 220, 226, 0.75) !important;
+        box-shadow: var(--glass-shine), 0 16px 38px rgba(244, 107, 130, 0.5) !important;
     }
 
-    /* Right Column Highlights List */
-    .check-list {
+    .highlights-list {
         list-style: none;
         padding: 0;
-        margin: 0.6rem 0 0 0;
+        margin: 0.5rem 0 0 0;
     }
-    .check-list li {
+    .highlights-list li {
         display: flex;
         align-items: center;
         gap: 9px;
-        font-size: 0.84rem;
-        color: #cbd5e1;
-        margin-bottom: 0.5rem;
+        font-size: 0.83rem;
+        color: #dce4f2;
+        margin-bottom: 0.52rem;
     }
-    .check-mark {
-        color: #f48c9c;
+    .tick {
+        color: #f48b9c;
         font-weight: 700;
     }
 
-    .disclaimer-box {
-        background: rgba(35, 22, 34, 0.65);
-        border: 1px solid rgba(242, 106, 126, 0.28);
-        border-radius: 18px;
+    .glass-disclaimer {
+        background: linear-gradient(
+            145deg,
+            rgba(244, 107, 130, 0.14) 0%,
+            rgba(35, 18, 28, 0.52) 100%
+        );
+        border: 1px solid rgba(244, 107, 130, 0.32);
+        box-shadow: var(--glass-shine), 0 16px 38px rgba(0, 0, 0, 0.35);
+        backdrop-filter: blur(22px);
+        border-radius: 20px;
         padding: 1.15rem 1.3rem;
     }
 
     /* Gauge */
-    .gauge-wrap { display:flex; align-items:center; justify-content:center; padding:1rem 0; }
+    .gauge-wrap { display:flex; align-items:center; justify-content:center; padding:0.9rem 0; }
     .gauge {
-        width: 195px; height: 195px; border-radius: 50%;
+        width: 190px; height: 190px; border-radius: 50%;
         display:flex; align-items:center; justify-content:center;
-        background: conic-gradient(#f26a7e var(--pct), rgba(255,255,255,0.08) 0);
+        background: conic-gradient(#f46b82 var(--pct), rgba(255,255,255,0.09) 0);
         position:relative;
-        box-shadow: 0 0 35px rgba(242, 106, 126, 0.22);
+        box-shadow: 0 0 38px rgba(244, 107, 130, 0.25);
     }
     .gauge:before {
         content:""; position:absolute; inset:14px; border-radius:50%;
-        background:#121626; border:1px solid rgba(255,255,255,0.1);
+        background:rgba(15, 19, 33, 0.85);
+        backdrop-filter: blur(16px);
+        border:1px solid rgba(255,255,255,0.14);
     }
     .gauge-inner { position:relative; text-align:center; }
-    .gauge-number { color:#fff; font-size:2.2rem; font-weight:800; line-height:1.1; }
-    .gauge-caption { color:#94a3b8; font-size:0.7rem; letter-spacing:0.12em; text-transform:uppercase; margin-top:0.3rem; }
+    .gauge-number { color:#fff; font-size:2.15rem; font-weight:800; line-height:1.1; }
+    .gauge-caption { color:#9aa7bd; font-size:0.68rem; letter-spacing:0.12em; text-transform:uppercase; margin-top:0.3rem; }
 
     footer { visibility: hidden; }
     </style>
@@ -438,11 +490,11 @@ def predict_heart_disease_prob(orange_model, values_map: dict):
 with st.sidebar:
     st.markdown(
         """
-        <div class="sidebar-brand">
-            <div class="brand-icon">🫀</div>
+        <div class="brand-row">
+            <div class="brand-badge">🫀</div>
             <div>
-                <div class="brand-title">HeartIQ</div>
-                <div class="brand-sub">Cardiovascular Risk Analytics</div>
+                <div class="brand-name">HeartIQ</div>
+                <div class="brand-tag">Cardiovascular Risk Analytics</div>
             </div>
         </div>
         """,
@@ -477,22 +529,22 @@ with st.sidebar:
 
     model = load_model(MODEL_PATH)
     status_html = (
-        '<span style="color:#4ade80;font-size:0.75rem;">● Orange Model Ready</span>'
+        '<span style="color:#4ade80;font-size:0.74rem;">● Orange Model Ready</span>'
         if model is not None
-        else '<span style="color:#f87171;font-size:0.75rem;">● heart_model.pkcls Missing</span>'
+        else '<span style="color:#f87171;font-size:0.74rem;">● heart_model.pkcls Missing</span>'
     )
 
     st.markdown(
         f"""
-        <div class="sidebar-footer-card">
-            <div class="pulse-row">
+        <div class="sidebar-glass-widget">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem;color:#f48b9c;font-size:0.85rem;">
                 <span>💓 〰️〰️</span>
                 <span>❤️</span>
             </div>
-            <div style="font-size:0.82rem; font-weight:600; color:#f1f5f9; line-height:1.35;">
+            <div style="font-size:0.82rem;font-weight:600;color:#f1f5f9;line-height:1.35;">
                 AI for a<br>Healthier Tomorrow
             </div>
-            <div style="margin-top:0.65rem; padding-top:0.55rem; border-top:1px solid rgba(255,255,255,0.08);">
+            <div style="margin-top:0.65rem;padding-top:0.55rem;border-top:1px solid rgba(255,255,255,0.1);">
                 {status_html}
             </div>
         </div>
@@ -506,13 +558,12 @@ def render_patient_form_and_results(form_key: str):
     with st.form(form_key):
         st.markdown(
             """
-            <div class="card-header">👤 Patient Input</div>
-            <div class="card-sub">Enter the patient clinical parameters below</div>
+            <div class="panel-heading">👤 Patient Input</div>
+            <div class="panel-caption">Enter the patient details below</div>
             """,
             unsafe_allow_html=True,
         )
 
-        # Row 1: Age | Gender | Chest Pain Type
         r1c1, r1c2, r1c3 = st.columns(3)
         with r1c1:
             age = st.number_input("📅 Age (years)", 1, 120, 54, 1)
@@ -534,7 +585,6 @@ def render_patient_form_and_results(form_key: str):
                 }[x],
             )
 
-        # Row 2: Resting BP | Cholesterol | Fasting Blood Sugar
         r2c1, r2c2, r2c3 = st.columns(3)
         with r2c1:
             trestbps = st.number_input("🩸 Resting Blood Pressure (mm Hg)", 50, 260, 130, 1)
@@ -547,7 +597,6 @@ def render_patient_form_and_results(form_key: str):
                 format_func=lambda x: "0 — False (≤ 120 mg/dl)" if x == 0 else "1 — True (> 120 mg/dl)",
             )
 
-        # Row 3: Resting ECG | Max Heart Rate | Exercise Induced Angina
         r3c1, r3c2, r3c3 = st.columns(3)
         with r3c1:
             restecg = st.selectbox(
@@ -568,13 +617,12 @@ def render_patient_form_and_results(form_key: str):
                 format_func=lambda x: "0 — No" if x == 0 else "1 — Yes",
             )
 
-        # Row 4: Oldpeak | Slope | Thalassemia
         r4c1, r4c2, r4c3 = st.columns(3)
         with r4c1:
             oldpeak = st.number_input("📉 Oldpeak (ST Depression)", 0.0, 10.0, 1.0, 0.1)
         with r4c2:
             slope = st.selectbox(
-                "📐 Peak Exercise ST Slope",
+                "📐 Slope",
                 [0, 1, 2],
                 format_func=lambda x: {
                     0: "0 — Upsloping",
@@ -595,7 +643,6 @@ def render_patient_form_and_results(form_key: str):
                 }[x],
             )
 
-        # Row 5: Major Vessels Colored (13th attribute required by model)
         r5c1, r5c2, r5c3 = st.columns(3)
         with r5c1:
             ca = st.selectbox(
@@ -604,8 +651,8 @@ def render_patient_form_and_results(form_key: str):
             )
 
         st.write("")
-        btn_col1, btn_col2, btn_col3 = st.columns([1, 1.4, 1])
-        with btn_col2:
+        b1, b2, b3 = st.columns([1.1, 1.3, 1.1])
+        with b2:
             submitted = st.form_submit_button("💓 Predict Risk  →", use_container_width=True)
 
     if submitted:
@@ -643,8 +690,8 @@ def render_patient_form_and_results(form_key: str):
     if result:
         pct = result["prob"] * 100
         neg_pct = result["neg_prob"] * 100
-        st.markdown('<div class="glass-card" style="margin-top:1rem;">', unsafe_allow_html=True)
-        st.markdown('<div class="card-header">📊 Model Risk Prediction Output</div>', unsafe_allow_html=True)
+        st.markdown('<div class="glass-panel" style="margin-top:1rem;">', unsafe_allow_html=True)
+        st.markdown('<div class="panel-heading">📊 Model Risk Prediction Output</div>', unsafe_allow_html=True)
         g1, g2 = st.columns([1, 1.4])
         with g1:
             st.markdown(
@@ -677,35 +724,37 @@ def render_patient_form_and_results(form_key: str):
 if page == "Dashboard":
     st.markdown(
         """
-        <div class="hero-wrapper">
-            <div class="orange-pill">
+        <div class="liquid-hero">
+            <div class="powered-pill">
                 <span>Powered by Orange</span>
-                <span class="orange-dot"></span>
-                <span class="green-dot"></span>
+                <span class="orb-orange"></span>
+                <span class="orb-green"></span>
             </div>
-            <div class="hero-content">
-                <h1 class="hero-title">Your <span>Heart.</span><br><span>Our Analysis.</span></h1>
-                <p class="hero-sub">Advanced Machine Learning for Cardiovascular Risk Prediction</p>
+            <div class="hero-left">
+                <h1 class="hero-h1">Your <span class="accent">Heart.</span><br><span class="accent">Our Analysis.</span></h1>
+                <p class="hero-desc">Advanced Machine Learning for Cardiovascular Risk Prediction</p>
             </div>
-            <div style="z-index:1; opacity:0.9;">
-                <svg width="230" height="190" viewBox="0 0 240 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <div style="z-index:1;">
+                <svg width="240" height="195" viewBox="0 0 240 200" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <defs>
-                        <radialGradient id="heartGlow" cx="50%" cy="50%" r="50%">
-                            <stop offset="0%" stop-color="#ff5e7e" stop-opacity="0.75"/>
-                            <stop offset="65%" stop-color="#b82946" stop-opacity="0.35"/>
-                            <stop offset="100%" stop-color="#ff5e7e" stop-opacity="0"/>
+                        <radialGradient id="glowAura" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="#ff4d73" stop-opacity="0.72"/>
+                            <stop offset="55%" stop-color="#b51d42" stop-opacity="0.28"/>
+                            <stop offset="100%" stop-color="#ff4d73" stop-opacity="0"/>
                         </radialGradient>
-                        <linearGradient id="heartBody" x1="40" y1="20" x2="190" y2="180" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stop-color="#ff8da1"/>
-                            <stop offset="50%" stop-color="#e63956"/>
-                            <stop offset="100%" stop-color="#7a162c"/>
+                        <linearGradient id="glassHeart" x1="55" y1="28" x2="185" y2="172" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#ff9ebb" stop-opacity="0.95"/>
+                            <stop offset="48%" stop-color="#e12d53" stop-opacity="0.88"/>
+                            <stop offset="100%" stop-color="#6e1127" stop-opacity="0.92"/>
                         </linearGradient>
                     </defs>
-                    <circle cx="125" cy="100" r="95" fill="url(#heartGlow)"/>
-                    <path d="M120 168C120 168 52 124 52 74C52 50 70 34 91 34C105 34 116 42 120 52C124 42 135 34 149 34C170 34 188 50 188 74C188 124 120 168 120 168Z"
-                          fill="url(#heartBody)" stroke="#ffb3c1" stroke-width="1.5" stroke-opacity="0.6"/>
-                    <path d="M35 104H78L90 80L106 128L122 68L134 112L144 96H205"
-                          stroke="#ffd6de" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="125" cy="100" r="96" fill="url(#glowAura)"/>
+                    <ellipse cx="52" cy="68" rx="14" ry="9" transform="rotate(-25 52 68)" fill="#ff758f" fill-opacity="0.45"/>
+                    <ellipse cx="195" cy="138" rx="12" ry="8" transform="rotate(20 195 138)" fill="#ff758f" fill-opacity="0.35"/>
+                    <path d="M120 168C120 168 50 123 50 73C50 49 69 33 90 33C104 33 116 42 120 53C124 42 136 33 150 33C171 33 190 49 190 73C190 123 120 168 120 168Z"
+                          fill="url(#glassHeart)" stroke="#ffc2d1" stroke-width="1.6" stroke-opacity="0.75"/>
+                    <path d="M32 104H76L89 78L106 130L123 64L135 114L146 96H208"
+                          stroke="#ffe5ec" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
             </div>
         </div>
@@ -719,17 +768,17 @@ if page == "Dashboard":
 
     st.write("")
 
-    main_left, main_right = st.columns([2.25, 1], gap="large")
+    left_col, right_col = st.columns([2.25, 1], gap="large")
 
-    with main_left:
+    with left_col:
         render_patient_form_and_results("dashboard_patient_form")
 
-    with main_right:
+    with right_col:
         st.markdown(
             """
-            <div class="glass-card">
-                <div class="card-header">ℹ️ About This Project</div>
-                <p style="font-size:0.84rem; color:#cbd5e1; line-height:1.55; margin-top:0.5rem;">
+            <div class="glass-panel">
+                <div class="panel-heading">ℹ️ About This Project</div>
+                <p style="font-size:0.83rem;color:#d0d9e8;line-height:1.55;margin:0.45rem 0 0.85rem 0;">
                     A machine learning model that predicts the risk of heart disease using clinical parameters, built with Orange Data Mining.
                 </p>
             </div>
@@ -742,19 +791,19 @@ if page == "Dashboard":
 
         st.markdown(
             """
-            <div class="glass-card" style="margin-top:0.9rem;">
-                <div class="card-header">⭐ Key Highlights</div>
-                <ul class="check-list">
-                    <li><span class="check-mark">✓</span> Logistic Regression Model</li>
-                    <li><span class="check-mark">✓</span> Interactive Dashboard</li>
-                    <li><span class="check-mark">✓</span> Detailed Analysis</li>
-                    <li><span class="check-mark">✓</span> Educational Purpose</li>
+            <div class="glass-panel" style="margin-top:0.9rem;">
+                <div class="panel-heading">⭐ Key Highlights</div>
+                <ul class="highlights-list">
+                    <li><span class="tick">✓</span> Logistic Regression Model</li>
+                    <li><span class="tick">✓</span> Interactive Dashboard</li>
+                    <li><span class="tick">✓</span> Detailed Analysis</li>
+                    <li><span class="tick">✓</span> Educational Purpose</li>
                 </ul>
             </div>
 
-            <div class="disclaimer-box">
-                <div class="card-header" style="color:#fca5a5;">⚠️ Disclaimer</div>
-                <p style="font-size:0.81rem; color:#cbd5e1; line-height:1.5; margin:0.4rem 0 0 0;">
+            <div class="glass-disclaimer">
+                <div class="panel-heading" style="color:#fda4af;">⚠️ Disclaimer</div>
+                <p style="font-size:0.8rem;color:#e2e8f0;line-height:1.5;margin:0.4rem 0 0 0;">
                     This is an educational demonstration and not a clinical diagnosis.
                 </p>
             </div>
@@ -777,14 +826,14 @@ elif page == "Prediction Analytics":
     else:
         c1, c2 = st.columns(2)
         with c1:
-            st.markdown('<div class="glass-card"><div class="card-header">Class Probability Distribution</div>', unsafe_allow_html=True)
+            st.markdown('<div class="glass-panel"><div class="panel-heading">Class Probability Distribution</div>', unsafe_allow_html=True)
             st.bar_chart(
                 {"Probability": {"Target Class (1)": result["prob"], "Non-Target Class (0)": result["neg_prob"]}},
                 height=280,
             )
             st.markdown("</div>", unsafe_allow_html=True)
         with c2:
-            st.markdown('<div class="glass-card"><div class="card-header">Input Profile Snapshot</div>', unsafe_allow_html=True)
+            st.markdown('<div class="glass-panel"><div class="panel-heading">Input Profile Snapshot</div>', unsafe_allow_html=True)
             st.json(result["values"])
             st.markdown("</div>", unsafe_allow_html=True)
 
@@ -795,9 +844,9 @@ elif page == "Model Information":
     with c1:
         st.markdown(
             """
-            <div class="glass-card">
-                <div class="card-header">Model Architecture</div>
-                <p style="color:#cbd5e1; font-size:0.88rem; line-height:1.7;">
+            <div class="glass-panel">
+                <div class="panel-heading">Model Architecture</div>
+                <p style="color:#d0d9e8;font-size:0.88rem;line-height:1.7;margin-top:0.5rem;">
                     <b>Algorithm:</b> Logistic Regression<br>
                     <b>ML Platform:</b> Orange Data Mining<br>
                     <b>Model Artifact:</b> <code>heart_model.pkcls</code><br>
@@ -810,9 +859,9 @@ elif page == "Model Information":
     with c2:
         st.markdown(
             """
-            <div class="glass-card">
-                <div class="card-header">Output Interpretation</div>
-                <p style="color:#cbd5e1; font-size:0.88rem; line-height:1.65;">
+            <div class="glass-panel">
+                <div class="panel-heading">Output Interpretation</div>
+                <p style="color:#d0d9e8;font-size:0.88rem;line-height:1.65;margin-top:0.5rem;">
                     The model computes class probabilities via a logistic sigmoid function over the weighted clinical features.
                     Target class <code>1</code> represents the positive class in the training dataset.
                 </p>
@@ -826,9 +875,9 @@ else:
     st.markdown("## ℹ️ About HeartIQ")
     st.markdown(
         """
-        <div class="glass-card">
-            <div class="card-header">Educational ML Demonstration</div>
-            <p style="color:#cbd5e1; font-size:0.9rem; line-height:1.65;">
+        <div class="glass-panel">
+            <div class="panel-heading">Educational ML Demonstration</div>
+            <p style="color:#d0d9e8;font-size:0.9rem;line-height:1.65;margin-top:0.5rem;">
                 HeartIQ demonstrates how an Orange Data Mining classification model (<code>.pkcls</code>) can be deployed into an interactive web interface.
                 It is intended strictly for educational and analytical exploration and must not be used for medical decisions.
             </p>
