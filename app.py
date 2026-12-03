@@ -1,3 +1,4 @@
+import math
 import os
 import pickle
 import re
@@ -12,7 +13,15 @@ st.set_page_config(
 )
 
 st.title("Heart Disease Risk Predictor")
-st.write("Enter clinical values below to estimate heart disease probability.")
+st.write(
+    "Enter clinical values below to estimate heart disease risk probability based"
+    " on statistical patterns learned from the training dataset."
+)
+st.caption(
+    "Disclaimer: This app is built for educational and demonstration purposes"
+    " using a trained model (`heart_model.pkcls`) and does not provide"
+    " medical advice or clinical diagnosis."
+)
 
 MODEL_PATH = "heart_model.pkcls"
 
@@ -32,12 +41,6 @@ if model is None:
       " `app.py`."
   )
   st.stop()
-
-with st.expander("Inspect Model Domain"):
-  st.write("Class variable:", str(model.domain.class_var))
-  if model.domain.class_var and hasattr(model.domain.class_var, "values"):
-    st.write("Class values:", list(model.domain.class_var.values))
-  st.write("Attributes:", [a.name for a in model.domain.attributes])
 
 col1, col2 = st.columns(2)
 
@@ -160,7 +163,9 @@ def _to_orange_value(attr, raw_val) -> float:
   return num_val
 
 
-def predict_heart_disease_prob(orange_model, values_map: dict) -> tuple[float, list, list]:
+def predict_heart_disease_prob(
+    orange_model, values_map: dict
+) -> tuple[float, list, list, int]:
   domain = orange_model.domain
   row = []
   nan_attrs = []
@@ -177,10 +182,6 @@ def predict_heart_disease_prob(orange_model, values_map: dict) -> tuple[float, l
         "Missing or non-finite values for model attributes: "
         + ", ".join(nan_attrs)
     )
-    st.caption(
-        "Model domain attributes: "
-        + ", ".join(a.name for a in domain.attributes)
-    )
     st.stop()
 
   table = Orange.data.Table.from_list(domain, [row])
@@ -195,16 +196,14 @@ def predict_heart_disease_prob(orange_model, values_map: dict) -> tuple[float, l
   ):
     pos_idx = class_var.values.index("1")
 
-  return float(probs[pos_idx]), row, list(probs)
+  return float(probs[pos_idx]), row, list(probs), pos_idx
 
 
 if st.button("Predict Risk", type="primary"):
-  prob, mapped_row, raw_probs = predict_heart_disease_prob(model, feature_values)
+  prob, mapped_row, raw_probs, pos_idx = predict_heart_disease_prob(
+      model, feature_values
+  )
   pct = prob * 100.0
-
-  with st.expander("Debug Prediction Row & Probabilities"):
-    st.write("Mapped row:", mapped_row)
-    st.write("All class probabilities:", raw_probs)
 
   st.metric("Estimated Heart Disease Probability", f"{pct:.1f}%")
   if prob >= 0.5:
@@ -217,3 +216,17 @@ if st.button("Predict Risk", type="primary"):
         "Lower predicted risk pattern (`target = 0`) based on the trained"
         " Orange model."
     )
+
+  with st.expander("View Calculation Breakdown"):
+    eps = 1e-12
+    p1_clamped = min(max(prob, eps), 1.0 - eps)
+    logit_z = math.log(p1_clamped / (1.0 - p1_clamped))
+    sigmoid_check = 1.0 / (1.0 + math.exp(-logit_z))
+
+    st.write(f"**Target Class (`1`) Probability:** `{prob:.6f}` (`{pct:.1f}%`)")
+    if len(raw_probs) > 1:
+      neg_idx = 0 if pos_idx == 1 else 1
+      st.write(f"**Other Class Probability:** `{float(raw_probs[neg_idx]):.6f}`")
+    st.write(f"**Log-Odds / Logit ($z$):** `{logit_z:.4f}`")
+    st.write(f"**Sigmoid Check $\\frac{{1}}{{1 + e^{{-z}}}}$:** `{sigmoid_check:.6f}`")
+    st.write("**Mapped Input Vector:**", mapped_row)
