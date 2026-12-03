@@ -355,7 +355,11 @@ if st.button("Predict Risk", type="primary"):
       model, feature_values
   )
   pct = prob * 100.0
-  neg_idx = 0 if (len(raw_probs) > 1 and pos_idx == 1) else (1 if len(raw_probs) > 1 else 0)
+  neg_idx = (
+      0
+      if (len(raw_probs) > 1 and pos_idx == 1)
+      else (1 if len(raw_probs) > 1 else 0)
+  )
   neg_prob = float(raw_probs[neg_idx]) if len(raw_probs) > 1 else (1.0 - prob)
 
   st.divider()
@@ -391,11 +395,3 @@ if st.button("Predict Risk", type="primary"):
         f"**Sigmoid Check $\\frac{{1}}{{1 + e^{{-z}}}}$:** `{sigmoid_check:.6f}`"
     )
     st.write("**Mapped Input Vector:**", mapped_row)
-```[cite: 1]
-
-### Key Visual Improvements
-* **Hero header & scope note:** Sets a clear clinical-analytics tone with a gradient card, badge, and educational disclaimer instead of plain text at the top.
-* **Two-tier layout:** Splits inputs into *Patient Profile & Baseline Vitals* and *Exercise & Diagnostic Markers*, pairing numeric/code values with readable labels via `format_func` while still passing raw numeric values (`0`, `1`, `2`, etc.) into `feature_values`.
-* **Result hierarchy:** Displays both class probabilities side-by-side with a progress bar and status banner, keeping the logit and sigmoid math tucked neatly inside `View Calculation Breakdown`.
-
-If you'd like a dark-mode look, a compact sidebar instead of a top disclaimer box, or a "Load Sample Input" button for quick testing, let me know!
