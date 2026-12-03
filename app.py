@@ -52,9 +52,10 @@ st.markdown(
         /* Anatomical human-heart illustration by Patrick J. Lynch, CC BY 2.5.
            The image is a page background only; all Streamlit widgets stay interactive. */
         background:
-          linear-gradient(115deg, rgba(4, 8, 17, .91), rgba(5, 10, 20, .78) 48%, rgba(10, 8, 19, .88)),
+          linear-gradient(90deg, rgba(5, 8, 19, .94) 0%, rgba(8, 10, 24, .82) 42%, rgba(10, 8, 22, .55) 72%, rgba(7, 8, 18, .72) 100%),
+          radial-gradient(ellipse at 78% 35%, rgba(255, 58, 105, .20), transparent 38%),
           url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg")
-          center center / cover fixed no-repeat,
+          72% center / cover fixed no-repeat,
           #070b14;
         background-attachment: fixed;
     }
@@ -214,6 +215,136 @@ st.markdown(
             background-color: rgba(9, 17, 31, .96);
         }
     }
+
+    /* HeartIQ glass-dashboard refinement */
+    [data-testid="stSidebar"] {
+        background: linear-gradient(160deg, rgba(23, 34, 59, .88), rgba(9, 14, 29, .82)) !important;
+        box-shadow: 12px 0 45px rgba(0,0,0,.24), inset -1px 0 rgba(255,255,255,.10);
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] > label {
+        color: #cbd5e8 !important;
+        font-weight: 700;
+        letter-spacing: .12em;
+        font-size: .72rem;
+    }
+    [data-testid="stSidebar"] [role="radiogroup"] label {
+        border: 1px solid transparent;
+        border-radius: 14px;
+        padding: .55rem .65rem;
+        margin: .18rem 0;
+        transition: background .2s ease, border-color .2s ease;
+    }
+    [data-testid="stSidebar"] [role="radiogroup"] label:hover {
+        background: rgba(255,255,255,.08);
+        border-color: rgba(255,255,255,.12);
+    }
+    .block-container {
+        max-width: 1500px;
+        padding-top: 1.35rem;
+        padding-bottom: 3rem;
+    }
+    .hero {
+        min-height: 255px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        border: 1px solid rgba(255, 170, 195, .32);
+        background:
+          linear-gradient(105deg, rgba(17, 19, 39, .88), rgba(38, 24, 51, .58) 56%, rgba(12, 24, 43, .42));
+        box-shadow: 0 22px 70px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.16);
+        backdrop-filter: blur(20px) saturate(155%);
+        -webkit-backdrop-filter: blur(20px) saturate(155%);
+    }
+    .hero:after {
+        content: "♥";
+        right: 5%;
+        top: -55px;
+        font-size: clamp(150px, 20vw, 260px);
+        color: rgba(255, 135, 165, .09);
+        text-shadow: 0 0 55px rgba(255, 74, 119, .18);
+    }
+    .pill {
+        border-color: rgba(255,150,177,.48);
+        background: rgba(255,83,126,.18);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.10);
+    }
+    .panel, .stat, div[data-testid="stMetric"],
+    div[data-testid="stForm"], div[data-testid="stExpander"] {
+        background: linear-gradient(145deg, rgba(45, 48, 75, .72), rgba(15, 20, 39, .70)) !important;
+        border: 1px solid rgba(232, 224, 255, .23) !important;
+        box-shadow: 0 18px 48px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.13);
+        backdrop-filter: blur(22px) saturate(155%);
+        -webkit-backdrop-filter: blur(22px) saturate(155%);
+    }
+    .panel { border-radius: 20px; }
+    .stat { border-radius: 18px; }
+    .panel-title, .stat-value, .hero h1 { text-shadow: 0 2px 18px rgba(0,0,0,.22); }
+    .panel-sub, .stat-note, .small-muted { color: #d0d5e5 !important; }
+    .stat-label { color: #d9dced !important; }
+    .disclaimer {
+        background: rgba(25, 42, 59, .68);
+        border-color: rgba(112, 218, 232, .28);
+        color: #e0e9f4;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+    }
+    div[data-testid="stNumberInput"] input,
+    div[data-testid="stSelectbox"] > div > div,
+    div[data-testid="stTextInput"] input,
+    div[data-testid="stTextArea"] textarea {
+        background: rgba(15, 20, 39, .78) !important;
+        color: #f7f7ff !important;
+        border: 1px solid rgba(228, 224, 255, .27) !important;
+        border-radius: 13px !important;
+        min-height: 2.8rem;
+    }
+    div[data-testid="stNumberInput"] input::placeholder,
+    div[data-testid="stTextInput"] input::placeholder,
+    div[data-testid="stTextArea"] textarea::placeholder {
+        color: #b8bfd2 !important;
+    }
+    div[data-testid="stForm"] {
+        padding: 1.1rem 1.15rem .8rem;
+        border-radius: 22px;
+    }
+    div[data-testid="stFormSubmitButton"] button,
+    div.stButton > button {
+        min-height: 2.85rem;
+        border-radius: 999px;
+        background: linear-gradient(105deg, #ff6688, #c93b70) !important;
+        border: 1px solid rgba(255, 208, 220, .48) !important;
+        box-shadow: 0 10px 30px rgba(231, 54, 105, .30), inset 0 1px 0 rgba(255,255,255,.25);
+    }
+    div[data-testid="stFormSubmitButton"] button:hover,
+    div.stButton > button:hover {
+        filter: brightness(1.10);
+        transform: translateY(-1px);
+    }
+    [data-testid="stMarkdownContainer"] p,
+    [data-testid="stMarkdownContainer"] li,
+    [data-testid="stWidgetLabel"] p,
+    label { color: #f0f1fa; }
+    [data-testid="stCaptionContainer"] { color: #c7cde0 !important; }
+    [data-testid="stAlert"] {
+        background: rgba(20, 31, 52, .82);
+        border: 1px solid rgba(225,235,255,.20);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+    }
+    @media (max-width: 900px) {
+        .block-container { padding-left: 1rem; padding-right: 1rem; }
+        .hero { min-height: 220px; padding: 1.4rem; }
+        .hero:after { right: -2%; top: 5px; font-size: 130px; }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+        .hero, .panel, .stat, div[data-testid="stMetric"],
+        div[data-testid="stForm"], div[data-testid="stExpander"] {
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            background: rgba(13, 19, 35, .97) !important;
+        }
+    }
+
     footer { visibility: hidden; }
     </style>
     """,
