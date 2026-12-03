@@ -36,28 +36,54 @@ st.markdown(
     @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 
     :root {
-        --bg: #080d18;
-        --panel: rgba(17, 26, 44, .82);
-        --panel-2: #111c30;
-        --line: rgba(148, 163, 184, .16);
-        --muted: #91a0b8;
-        --text: #edf3ff;
+        --bg: #070b14;
+        --panel: rgba(12, 19, 33, .66);
+        --panel-2: rgba(14, 23, 40, .72);
+        --line: rgba(225, 235, 255, .19);
+        --muted: #c0cada;
+        --text: #f5f7ff;
         --accent: #ff5576;
         --accent-2: #ff8b6a;
         --cyan: #5ed7e8;
     }
     html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
     .stApp {
-        background:
-          radial-gradient(circle at 88% 0%, rgba(255, 70, 112, .13), transparent 28%),
-          radial-gradient(circle at 0% 45%, rgba(50, 143, 190, .10), transparent 30%),
-          var(--bg);
+        position: relative;
+        isolation: isolate;
+        background: #070b14;
         color: var(--text);
     }
-    [data-testid="stHeader"] { background: transparent; }
+    /* Full-page anatomical-heart artwork with a dark readability veil. */
+    .stApp::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -2;
+        pointer-events: none;
+        background-image:
+          linear-gradient(115deg, rgba(4, 8, 17, .84), rgba(5, 10, 20, .64) 52%, rgba(10, 8, 19, .78)),
+          url("https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=2400&q=90");
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        transform: scale(1.02);
+    }
+    .stApp::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+          radial-gradient(circle at 82% 12%, rgba(255, 67, 111, .18), transparent 32%),
+          radial-gradient(circle at 8% 75%, rgba(55, 164, 205, .13), transparent 34%);
+    }
+    [data-testid="stHeader"] { background: rgba(7, 11, 20, .22); }
     [data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #0d1628 0%, #0a1120 100%);
-        border-right: 1px solid var(--line);
+        background: rgba(8, 15, 28, .72);
+        border-right: 1px solid rgba(225, 235, 255, .16);
+        backdrop-filter: blur(24px) saturate(145%);
+        -webkit-backdrop-filter: blur(24px) saturate(145%);
     }
     [data-testid="stSidebar"] > div { padding-top: 1.4rem; }
     .block-container { max-width: 1380px; padding-top: 2rem; padding-bottom: 4rem; }
@@ -75,10 +101,12 @@ st.markdown(
         letter-spacing: .17em; text-transform: uppercase; margin-bottom: .45rem;
     }
     .hero {
-        border: 1px solid rgba(255, 105, 137, .25);
-        background: linear-gradient(115deg, rgba(108, 29, 59, .42), rgba(17, 29, 49, .88) 58%, rgba(18, 48, 64, .55));
+        border: 1px solid rgba(255, 190, 205, .25);
+        background: linear-gradient(115deg, rgba(88, 24, 48, .62), rgba(10, 21, 38, .72) 58%, rgba(14, 43, 57, .62));
         border-radius: 24px; padding: 2rem 2.2rem; margin-bottom: 1.2rem;
-        box-shadow: 0 22px 65px rgba(0,0,0,.24);
+        box-shadow: 0 22px 65px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.12);
+        backdrop-filter: blur(22px) saturate(155%);
+        -webkit-backdrop-filter: blur(22px) saturate(155%);
         position: relative; overflow: hidden;
     }
     .hero:after {
@@ -95,16 +123,23 @@ st.markdown(
         margin-bottom: .8rem;
     }
     .panel {
-        background: var(--panel); border: 1px solid var(--line);
+        background: linear-gradient(145deg, rgba(20, 30, 49, .72), rgba(8, 16, 30, .64));
+        border: 1px solid var(--line);
         border-radius: 18px; padding: 1.2rem 1.3rem;
-        box-shadow: 0 12px 35px rgba(0,0,0,.16); margin-bottom: 1rem;
+        box-shadow: 0 16px 42px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.10);
+        backdrop-filter: blur(20px) saturate(150%);
+        -webkit-backdrop-filter: blur(20px) saturate(150%);
+        margin-bottom: 1rem;
     }
     .panel-title { color: #f4f7ff; font-weight: 700; font-size: 1rem; margin-bottom: .2rem; }
     .panel-sub { color: var(--muted); font-size: .82rem; margin-bottom: .9rem; }
     .stat {
-        background: linear-gradient(145deg, rgba(22,35,57,.96), rgba(13,23,40,.96));
+        background: linear-gradient(145deg, rgba(25, 38, 61, .78), rgba(10, 19, 34, .72));
         border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.1rem;
         min-height: 108px;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 12px 30px rgba(0,0,0,.18);
+        backdrop-filter: blur(18px) saturate(145%);
+        -webkit-backdrop-filter: blur(18px) saturate(145%);
     }
     .stat-label { color: #91a0b8; font-size: .76rem; text-transform: uppercase; letter-spacing: .1em; }
     .stat-value { color: #fff; font-family: 'Space Grotesk'; font-size: 1.8rem; font-weight: 700; margin-top: .25rem; }
@@ -120,8 +155,17 @@ st.markdown(
         margin: .8rem 0 1.2rem;
     }
     div[data-testid="stNumberInput"] input, div[data-testid="stSelectbox"] > div > div {
-        background: #0c1729 !important; color: #edf3ff !important;
-        border: 1px solid rgba(148,163,184,.24) !important; border-radius: 11px !important;
+        background: rgba(7, 15, 29, .78) !important; color: #f5f7ff !important;
+        border: 1px solid rgba(210,225,255,.25) !important; border-radius: 11px !important;
+    }
+    div[data-testid="stSelectbox"] svg, div[data-testid="stNumberInput"] button {
+        color: #f5f7ff !important;
+    }
+    div[data-testid="stTextInput"] input, div[data-testid="stTextArea"] textarea {
+        background: rgba(7, 15, 29, .78) !important;
+        color: #f5f7ff !important;
+        border: 1px solid rgba(210,225,255,.25) !important;
+        border-radius: 11px !important;
     }
     div[data-testid="stNumberInput"] input:focus, div[data-testid="stSelectbox"] > div > div:focus-within {
         border-color: #ff718d !important; box-shadow: 0 0 0 2px rgba(255,85,118,.15) !important;
@@ -137,8 +181,11 @@ st.markdown(
         box-shadow: 0 12px 28px rgba(225,29,72,.32);
     }
     div[data-testid="stMetric"] {
-        background: #101b2e; border: 1px solid var(--line);
+        background: rgba(13, 23, 40, .72);
+        border: 1px solid var(--line);
         padding: .9rem 1rem; border-radius: 14px;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
     }
     [data-testid="stProgressBar"] > div > div { background: linear-gradient(90deg, #f04468, #ff9b72); }
     .gauge-wrap { display:flex; align-items:center; justify-content:center; padding:1.2rem 0 .4rem; }
@@ -148,11 +195,45 @@ st.markdown(
         background: conic-gradient(#ff6381 var(--pct), #24334b 0);
         position:relative; box-shadow: 0 0 40px rgba(255,85,118,.12);
     }
-    .gauge:before { content:""; position:absolute; inset:13px; border-radius:50%; background:#0e192b; border:1px solid rgba(148,163,184,.16); }
+    .gauge:before { content:""; position:absolute; inset:13px; border-radius:50%; background:rgba(8, 17, 31, .94); border:1px solid rgba(220,230,255,.20); }
     .gauge-inner { position:relative; text-align:center; }
     .gauge-number { color:#fff; font-family:'Space Grotesk'; font-size:2.35rem; font-weight:700; line-height:1.1; }
     .gauge-caption { color:#9eacc1; font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; margin-top:.35rem; }
-    .small-muted { color:#91a0b8; font-size:.78rem; }
+    .small-muted { color:#c0cada; font-size:.78rem; }
+    div[data-testid="stForm"], div[data-testid="stExpander"] {
+        background: rgba(10, 18, 32, .58);
+        border: 1px solid rgba(225,235,255,.16);
+        border-radius: 18px;
+        padding: .65rem;
+        backdrop-filter: blur(18px) saturate(145%);
+        -webkit-backdrop-filter: blur(18px) saturate(145%);
+    }
+    div[data-testid="stAlert"] {
+        background: rgba(10, 24, 39, .78);
+        border: 1px solid rgba(225,235,255,.18);
+        backdrop-filter: blur(14px);
+    }
+    [data-testid="stMarkdownContainer"] p,
+    [data-testid="stMarkdownContainer"] li,
+    [data-testid="stWidgetLabel"] p,
+    label {
+        color: #eef3ff;
+    }
+    .stCaption, [data-testid="stCaptionContainer"] {
+        color: #c0cada !important;
+    }
+    /* Keep focus indicators visible for keyboard users. */
+    button:focus-visible, input:focus-visible, select:focus-visible {
+        outline: 2px solid #ff91a6 !important;
+        outline-offset: 2px !important;
+    }
+    @media (prefers-reduced-transparency: reduce) {
+        .hero, .panel, .stat, [data-testid="stSidebar"], div[data-testid="stForm"] {
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            background-color: rgba(9, 17, 31, .96);
+        }
+    }
     footer { visibility: hidden; }
     </style>
     """,
