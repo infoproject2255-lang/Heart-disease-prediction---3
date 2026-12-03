@@ -106,10 +106,30 @@ def _normalize_name(name: str) -> str:
 normalized_lookup = {_normalize_name(k): v for k, v in feature_values.items()}
 
 
+def _format_scalar_label(val) -> str:
+  num = float(val)
+  return str(int(num)) if num.is_integer() else str(num)
+
+
 def _lookup_feature_value(attr_name: str):
   if attr_name in feature_values:
     return feature_values[attr_name]
-  return normalized_lookup.get(_normalize_name(attr_name), np.nan)
+
+  norm = _normalize_name(attr_name)
+  if norm in normalized_lookup:
+    return normalized_lookup[norm]
+
+  # Handle Orange one-hot indicator names such as "sex=0", "fbs=1", "exang=0"
+  if "=" in attr_name:
+    base_part, cat_part = attr_name.split("=", 1)
+    base_norm = _normalize_name(base_part)
+    if base_norm in normalized_lookup:
+      selected_val = normalized_lookup[base_norm]
+      if selected_val is not None and not np.isnan(float(selected_val)):
+        selected_label = _format_scalar_label(selected_val)
+        return 1.0 if selected_label == cat_part.strip() else 0.0
+
+  return np.nan
 
 
 def _to_orange_value(attr, raw_val) -> float:
@@ -124,7 +144,7 @@ def _to_orange_value(attr, raw_val) -> float:
     return np.nan
 
   if attr.is_discrete:
-    label = str(int(num_val)) if num_val.is_integer() else str(num_val)
+    label = _format_scalar_label(num_val)
     if label in attr.values:
       return float(attr.values.index(label))
     str_raw = str(raw_val)
