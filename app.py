@@ -417,6 +417,111 @@ st.markdown(
     @media (max-width:1050px) { .hero-copy { max-width:65%; } .hero-layout { background-position:65% center; } }
     @media (max-width:760px) { .hero-copy { max-width:100%; } .hero-layout { padding:1.4rem; min-height:260px; } }
 
+
+    /* TRUE LIQUID-GLASS OVERRIDE — transparent surfaces, visible backdrop, optical highlights */
+    :root {
+        --glass-edge: rgba(255,255,255,.30);
+        --glass-fill: rgba(255,255,255,.105);
+        --glass-shadow: 0 22px 60px rgba(0,0,0,.30);
+    }
+
+    /* Let the heart artwork remain visible behind the glass instead of painting over it. */
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"],
+    [data-testid="stMainBlockContainer"],
+    .block-container,
+    [data-testid="stVerticalBlock"],
+    [data-testid="stHorizontalBlock"] {
+        background-color: transparent !important;
+    }
+
+    /* Glass surfaces: high blur + low-opacity tint + bright top edge. */
+    .panel, .stat, .side-glass-card,
+    div[data-testid="stMetric"],
+    div[data-testid="stForm"],
+    div[data-testid="stExpander"],
+    [data-testid="stAlert"] {
+        position: relative;
+        overflow: hidden;
+        background:
+            linear-gradient(135deg, rgba(255,255,255,.17), rgba(255,255,255,.045) 42%, rgba(255,255,255,.075)),
+            rgba(23, 27, 51, .24) !important;
+        border: 1px solid var(--glass-edge) !important;
+        box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255,255,255,.34),
+                    inset 0 -1px 0 rgba(255,255,255,.07) !important;
+        backdrop-filter: blur(32px) saturate(180%) contrast(108%) !important;
+        -webkit-backdrop-filter: blur(32px) saturate(180%) contrast(108%) !important;
+    }
+    .panel::before, .stat::before, .side-glass-card::before,
+    div[data-testid="stMetric"]::before, div[data-testid="stForm"]::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 1px;
+        pointer-events: none;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,.72), transparent);
+        opacity: .8;
+    }
+    .panel, .side-glass-card { border-radius: 24px !important; }
+    .stat, div[data-testid="stMetric"] { border-radius: 20px !important; }
+
+    /* The hero is a transparent glass window over the anatomical image. */
+    .hero-layout {
+        background:
+            linear-gradient(90deg, rgba(10,11,28,.48), rgba(20,13,34,.20) 62%, rgba(10,12,27,.10)),
+            url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg") 76% 42% / cover no-repeat !important;
+        border: 1px solid rgba(255,255,255,.38) !important;
+        box-shadow: 0 28px 80px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.42) !important;
+    }
+
+    /* Sidebar is also glass, not a solid dark slab. */
+    [data-testid="stSidebar"] > div {
+        background: linear-gradient(145deg, rgba(255,255,255,.14), rgba(255,255,255,.035)),
+                    rgba(15,20,42,.30) !important;
+        border-right: 1px solid rgba(255,255,255,.30) !important;
+        backdrop-filter: blur(34px) saturate(185%) !important;
+        -webkit-backdrop-filter: blur(34px) saturate(185%) !important;
+        box-shadow: inset -1px 0 rgba(255,255,255,.15), 12px 0 50px rgba(0,0,0,.20);
+    }
+
+    /* Inputs look like inset glass controls but retain normal Streamlit behavior. */
+    div[data-testid="stNumberInput"] input,
+    div[data-testid="stSelectbox"] > div > div,
+    div[data-testid="stTextInput"] input,
+    div[data-testid="stTextArea"] textarea {
+        background: rgba(13,17,38,.30) !important;
+        border: 1px solid rgba(255,255,255,.28) !important;
+        box-shadow: inset 0 1px 8px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.12) !important;
+        backdrop-filter: blur(18px) !important;
+        -webkit-backdrop-filter: blur(18px) !important;
+    }
+
+    /* Pink-violet glass CTA with a reflective edge. */
+    div[data-testid="stFormSubmitButton"] button,
+    div.stButton > button {
+        background: linear-gradient(110deg, rgba(255,111,157,.88), rgba(172,92,190,.78)) !important;
+        border: 1px solid rgba(255,255,255,.42) !important;
+        box-shadow: 0 12px 32px rgba(220,75,145,.28), inset 0 1px 0 rgba(255,255,255,.48) !important;
+        backdrop-filter: blur(16px) !important;
+        -webkit-backdrop-filter: blur(16px) !important;
+    }
+
+    /* Keep labels bright enough over imagery and translucent surfaces. */
+    [data-testid="stWidgetLabel"] p,
+    [data-testid="stMarkdownContainer"] p,
+    [data-testid="stMarkdownContainer"] li,
+    label { color: rgba(250,248,255,.96) !important; }
+    [data-testid="stCaptionContainer"] { color: rgba(224,222,240,.88) !important; }
+
+    @media (prefers-reduced-transparency: reduce) {
+        .panel, .stat, .side-glass-card, div[data-testid="stMetric"],
+        div[data-testid="stForm"], [data-testid="stSidebar"] > div {
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            background: rgba(20,24,44,.94) !important;
+        }
+    }
+
     footer { visibility: hidden; }
     </style>
     """,
