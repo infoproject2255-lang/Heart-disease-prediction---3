@@ -33,6 +33,12 @@ if model is None:
   )
   st.stop()
 
+with st.expander("Inspect Model Domain"):
+  st.write("Class variable:", str(model.domain.class_var))
+  if model.domain.class_var and hasattr(model.domain.class_var, "values"):
+    st.write("Class values:", list(model.domain.class_var.values))
+  st.write("Attributes:", [a.name for a in model.domain.attributes])
+
 col1, col2 = st.columns(2)
 
 with col1:
@@ -119,7 +125,6 @@ def _lookup_feature_value(attr_name: str):
   if norm in normalized_lookup:
     return normalized_lookup[norm]
 
-  # Handle Orange one-hot indicator names such as "sex=0", "fbs=1", "exang=0"
   if "=" in attr_name:
     base_part, cat_part = attr_name.split("=", 1)
     base_norm = _normalize_name(base_part)
@@ -155,7 +160,7 @@ def _to_orange_value(attr, raw_val) -> float:
   return num_val
 
 
-def predict_heart_disease_prob(orange_model, values_map: dict) -> float:
+def predict_heart_disease_prob(orange_model, values_map: dict) -> tuple[float, list, list]:
   domain = orange_model.domain
   row = []
   nan_attrs = []
@@ -190,12 +195,16 @@ def predict_heart_disease_prob(orange_model, values_map: dict) -> float:
   ):
     pos_idx = class_var.values.index("1")
 
-  return float(probs[pos_idx])
+  return float(probs[pos_idx]), row, list(probs)
 
 
 if st.button("Predict Risk", type="primary"):
-  prob = predict_heart_disease_prob(model, feature_values)
+  prob, mapped_row, raw_probs = predict_heart_disease_prob(model, feature_values)
   pct = prob * 100.0
+
+  with st.expander("Debug Prediction Row & Probabilities"):
+    st.write("Mapped row:", mapped_row)
+    st.write("All class probabilities:", raw_probs)
 
   st.metric("Estimated Heart Disease Probability", f"{pct:.1f}%")
   if prob >= 0.5:
