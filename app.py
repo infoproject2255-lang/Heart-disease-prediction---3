@@ -48,42 +48,22 @@ st.markdown(
     }
     html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
     .stApp {
-        position: relative;
-        isolation: isolate;
-        background: #070b14;
         color: var(--text);
-    }
-    /* Full-page anatomical-heart artwork with a dark readability veil. */
-    .stApp::before {
-        content: "";
-        position: fixed;
-        inset: 0;
-        z-index: -2;
-        pointer-events: none;
-        background-image:
-          linear-gradient(115deg, rgba(4, 8, 17, .84), rgba(5, 10, 20, .64) 52%, rgba(10, 8, 19, .78)),
-          url("https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=2400&q=90");
-        background-size: cover;
-        background-position: center;
-        background-repeat: no-repeat;
-        transform: scale(1.02);
-    }
-    .stApp::after {
-        content: "";
-        position: fixed;
-        inset: 0;
-        z-index: -1;
-        pointer-events: none;
+        /* Anatomical human-heart illustration by Patrick J. Lynch, CC BY 2.5.
+           The image is a page background only; all Streamlit widgets stay interactive. */
         background:
-          radial-gradient(circle at 82% 12%, rgba(255, 67, 111, .18), transparent 32%),
-          radial-gradient(circle at 8% 75%, rgba(55, 164, 205, .13), transparent 34%);
+          linear-gradient(115deg, rgba(4, 8, 17, .91), rgba(5, 10, 20, .78) 48%, rgba(10, 8, 19, .88)),
+          url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg")
+          center center / cover fixed no-repeat,
+          #070b14;
+        background-attachment: fixed;
     }
     [data-testid="stHeader"] { background: rgba(7, 11, 20, .22); }
     [data-testid="stSidebar"] {
-        background: rgba(8, 15, 28, .72);
-        border-right: 1px solid rgba(225, 235, 255, .16);
-        backdrop-filter: blur(24px) saturate(145%);
-        -webkit-backdrop-filter: blur(24px) saturate(145%);
+        background: rgba(7, 13, 25, .78);
+        border-right: 1px solid rgba(225, 235, 255, .18);
+        backdrop-filter: blur(26px) saturate(150%);
+        -webkit-backdrop-filter: blur(26px) saturate(150%);
     }
     [data-testid="stSidebar"] > div { padding-top: 1.4rem; }
     .block-container { max-width: 1380px; padding-top: 2rem; padding-bottom: 4rem; }
