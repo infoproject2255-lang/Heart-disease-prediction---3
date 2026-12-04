@@ -129,6 +129,65 @@ st.markdown(
         background: transparent !important;
     }}
 
+    /* Top-Right Orange Data Mining Logo Badge */
+    .orange-top-badge {{
+        position: fixed;
+        top: 3.6rem;
+        right: 1.5rem;
+        z-index: 999;
+        display: inline-flex;
+        align-items: center;
+        gap: .55rem;
+        padding: .45rem .85rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, .30);
+        background:
+            radial-gradient(circle at 12% 15%, rgba(255, 255, 255, .22), transparent 62%),
+            rgba(14, 18, 34, .48);
+        box-shadow:
+            0 10px 26px rgba(0, 0, 0, .20),
+            inset 0 1px 0 rgba(255, 255, 255, .36);
+        backdrop-filter: blur(8px) saturate(150%);
+        -webkit-backdrop-filter: blur(8px) saturate(150%);
+        pointer-events: none;
+    }}
+    .orange-logo-mark {{
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #ff9a2e, #ff5e00);
+        color: #fff;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: .82rem;
+        font-weight: 700;
+        line-height: 1;
+        box-shadow: 0 0 12px rgba(255, 118, 26, .45);
+        flex-shrink: 0;
+    }}
+    .orange-logo-text {{
+        display: flex;
+        flex-direction: column;
+        text-align: left;
+        line-height: 1.1;
+    }}
+    .orange-logo-title {{
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: .78rem;
+        font-weight: 700;
+        color: #fff;
+        text-shadow: 0 1px 8px rgba(0, 0, 0, .75);
+    }}
+    .orange-logo-sub {{
+        font-size: .64rem;
+        font-weight: 600;
+        color: #ffd0a6;
+        letter-spacing: .04em;
+        text-shadow: 0 1px 8px rgba(0, 0, 0, .75);
+    }}
+
     /* High-Transparency Liquid Glass Sidebar with Refraction */
     [data-testid="stSidebar"] {{
         background:
@@ -414,11 +473,11 @@ st.markdown(
     .field-label svg {{
         width: 14px;
         height: 14px;
-        color: #eef2ff;
+        color: #d8dff2;
         flex-shrink: 0;
     }}
 
-    /* Pure Colorless Liquid Glass Entry Boxes */
+    /* Entry Boxes Restored to Previous Darker Glass Tone */
     div[data-testid="stNumberInput"] > div,
     div[data-testid="stNumberInput"] > div > div,
     div[data-testid="stTextInput"] > div,
@@ -429,18 +488,16 @@ st.markdown(
     div[data-baseweb="base-input"],
     div[data-baseweb="select"] > div {{
         background:
-            radial-gradient(circle at 4% 8%, rgba(255, 255, 255, .20), transparent 55%),
-            radial-gradient(circle at 96% 92%, rgba(255, 255, 255, .13), transparent 55%),
-            rgba(255, 255, 255, .005) !important;
-        border: 1px solid rgba(255, 255, 255, .28) !important;
+            radial-gradient(circle at 8% 12%, rgba(255, 255, 255, .11), transparent 60%),
+            rgba(14, 18, 34, .18) !important;
+        border: 1px solid rgba(255, 255, 255, .20) !important;
         border-radius: 18px !important;
         box-shadow:
-            0 6px 18px rgba(0, 0, 0, .08),
-            inset 0 1.5px 0 rgba(255, 255, 255, .36),
-            inset 0 -1px 6px rgba(255, 255, 255, .12),
-            inset 7px 7px 14px rgba(255, 255, 255, .04) !important;
-        backdrop-filter: blur(5px) saturate(140%) !important;
-        -webkit-backdrop-filter: blur(5px) saturate(140%) !important;
+            0 6px 20px rgba(0, 0, 0, .12),
+            inset 0 1px 0 rgba(255, 255, 255, .24),
+            inset 6px 6px 14px rgba(255, 255, 255, .02) !important;
+        backdrop-filter: blur(8px) saturate(145%) !important;
+        -webkit-backdrop-filter: blur(8px) saturate(145%) !important;
     }}
     div[data-testid="stNumberInput"] input,
     div[data-testid="stTextInput"] input,
@@ -456,11 +513,11 @@ st.markdown(
         text-align: left;
         border: none !important;
         box-shadow: none !important;
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .76);
+        text-shadow: 0 1px 10px rgba(0, 0, 0, .68);
     }}
     div[data-testid="stNumberInput"] input::placeholder,
     div[data-testid="stTextInput"] input::placeholder {{
-        color: rgba(246, 248, 255, .78) !important;
+        color: rgba(235, 239, 252, .72) !important;
         opacity: 1 !important;
     }}
     div[data-testid="stSelectbox"] svg,
@@ -474,24 +531,18 @@ st.markdown(
     div[data-testid="stSelectbox"] > div > div:focus-within,
     div[data-baseweb="input"]:focus-within,
     div[data-baseweb="select"] > div:focus-within {{
-        border-color: rgba(255, 255, 255, .62) !important;
+        border-color: rgba(255, 134, 164, .65) !important;
         box-shadow:
-            0 0 0 2px rgba(255, 255, 255, .14),
-            inset 0 1.5px 0 rgba(255, 255, 255, .46),
-            inset 0 -1px 8px rgba(255, 255, 255, .16) !important;
+            0 0 0 2px rgba(255, 107, 139, .18),
+            inset 0 1px 0 rgba(255, 255, 255, .30) !important;
     }}
     ul[data-baseweb="menu"],
     div[data-baseweb="popover"] > div {{
-        background:
-            radial-gradient(circle at 8% 8%, rgba(255, 255, 255, .16), transparent 58%),
-            rgba(14, 18, 34, .62) !important;
-        border: 1px solid rgba(255, 255, 255, .30) !important;
+        background: rgba(14, 18, 34, .82) !important;
+        border: 1px solid rgba(255, 255, 255, .22) !important;
         border-radius: 18px !important;
-        box-shadow:
-            0 16px 38px rgba(0, 0, 0, .24),
-            inset 0 1.5px 0 rgba(255, 255, 255, .36) !important;
-        backdrop-filter: blur(10px) saturate(145%) !important;
-        -webkit-backdrop-filter: blur(10px) saturate(145%) !important;
+        backdrop-filter: blur(12px) saturate(145%) !important;
+        -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
     }}
     li[role="option"] {{
         background: transparent !important;
@@ -499,7 +550,7 @@ st.markdown(
     }}
     li[role="option"]:hover,
     li[aria-selected="true"] {{
-        background: rgba(255, 255, 255, .16) !important;
+        background: rgba(255, 107, 139, .24) !important;
     }}
 
     /* High-Transparency Liquid Glass Right Column Cards with Corner Refraction */
@@ -852,9 +903,10 @@ st.markdown(
         .hero-copy {{ max-width: 100%; }}
         .hero-layout {{ padding: 1.4rem; min-height: 255px; }}
         .block-container {{ padding-left: 1rem; padding-right: 1rem; }}
+        .orange-top-badge {{ top: 3.4rem; right: .8rem; padding: .35rem .65rem; }}
     }}
     @media (prefers-reduced-transparency: reduce) {{
-        .hero-layout, .panel, .stat, [data-testid="stSidebar"], div[data-testid="stForm"], div[data-testid="stExpander"], div[data-testid="stAlert"] {{
+        .hero-layout, .panel, .stat, [data-testid="stSidebar"], div[data-testid="stForm"], div[data-testid="stExpander"], div[data-testid="stAlert"], .orange-top-badge {{
             backdrop-filter: none;
             -webkit-backdrop-filter: none;
             background: rgba(13, 19, 35, .96) !important;
@@ -864,6 +916,13 @@ st.markdown(
     footer {{ visibility: hidden; }}
     </style>
     <div class="heartiq-fixed-bg"></div>
+    <div class="orange-top-badge" aria-label="Orange Data Mining">
+      <div class="orange-logo-mark">O</div>
+      <div class="orange-logo-text">
+        <span class="orange-logo-title">Orange</span>
+        <span class="orange-logo-sub">DATA MINING</span>
+      </div>
+    </div>
     """,
     unsafe_allow_html=True,
 )
