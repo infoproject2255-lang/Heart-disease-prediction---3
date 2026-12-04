@@ -33,42 +33,19 @@ if st.session_state.get("go_to_assessment"):
     st.session_state["go_to_assessment"] = False
 
 
-def _detect_image_mime(header_bytes: bytes, ext: str) -> str | None:
-    if header_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "image/png"
-    if header_bytes.startswith(b"\xff\xd8\xff"):
-        return "image/jpeg"
-    if header_bytes.startswith(b"RIFF") and header_bytes[8:12] == b"WEBP":
-        return "image/webp"
-    if ext in (".png", ".jpg", ".jpeg", ".webp") and len(header_bytes) > 64:
-        return "image/jpeg" if ext in (".jpg", ".jpeg") else f"image/{ext.lstrip('.')}"
+@st.cache_data
+def load_background_png_uri() -> str | None:
+    png_path = os.path.join(BASE_DIR, "background.png")
+    if os.path.exists(png_path) and os.path.isfile(png_path):
+        with open(png_path, "rb") as f:
+            raw = f.read()
+        if len(raw) > 0:
+            encoded = base64.b64encode(raw).decode("ascii")
+            return f"data:image/png;base64,{encoded}"
     return None
 
 
-@st.cache_data
-def load_background_data_uri() -> tuple[str | None, str]:
-    candidates = [
-        os.path.join(BASE_DIR, "background.png"),
-        os.path.join(BASE_DIR, "background.jpg"),
-        os.path.join(BASE_DIR, "background.jpeg"),
-        os.path.join(BASE_DIR, "background.webp"),
-        os.path.join(BASE_DIR, "assets", "bg.png"),
-        os.path.join(BASE_DIR, "assets", "bg.jpg"),
-        os.path.join(BASE_DIR, "assets", "background.png"),
-    ]
-    for path in candidates:
-        if os.path.exists(path) and os.path.isfile(path):
-            ext = os.path.splitext(path)[1].lower()
-            with open(path, "rb") as f:
-                raw = f.read()
-            mime = _detect_image_mime(raw[:16], ext)
-            if mime and len(raw) > 64:
-                encoded = base64.b64encode(raw).decode("ascii")
-                return f"data:{mime};base64,{encoded}", f"Loaded {os.path.relpath(path, BASE_DIR)}"
-    return None, "Using default fallback background"
-
-
-bg_uri, bg_status = load_background_data_uri()
+bg_uri = load_background_png_uri()
 
 if bg_uri:
     app_bg_layer = (
@@ -924,7 +901,6 @@ with st.sidebar:
         st.error("Model file not found")
     else:
         st.success("Orange model loaded")
-    st.markdown(f'<div class="small-muted">{bg_status}</div>', unsafe_allow_html=True)
     st.markdown('<div class="small-muted">Logistic Regression · Orange Data Mining</div>', unsafe_allow_html=True)
     st.write("")
     st.markdown('<div class="small-muted">AI for a Healthier Tomorrow</div>', unsafe_allow_html=True)
