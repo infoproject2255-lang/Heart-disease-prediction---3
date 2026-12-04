@@ -1,3 +1,4 @@
+import base64
 import math
 import os
 import pickle
@@ -10,17 +11,18 @@ import streamlit as st
 # ------------------------------------------------------------
 # HeartIQ | Cardiovascular Risk Analytics
 # Educational demonstration only. Not a clinical diagnostic tool.
-# Keep heart_model.pkcls in the same folder as this file.
+# Keep heart_model.pkcls and background.png in the same folder.
 # ------------------------------------------------------------
 
 st.set_page_config(
-    page_title="HeartIQ | Cardiovascular Analytics",
+    page_title="HeartIQ | Cardiovascular Risk Analytics",
     page_icon="🫀",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
 MODEL_PATH = "heart_model.pkcls"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 st.session_state.setdefault("active_page", "Overview")
 st.session_state.setdefault("go_to_assessment", False)
@@ -30,470 +32,588 @@ if st.session_state.get("go_to_assessment"):
     st.session_state["active_page"] = "Patient assessment"
     st.session_state["go_to_assessment"] = False
 
-# ------------------------------ Styling ------------------------------
+
+@st.cache_data
+def load_background_data_uri() -> str | None:
+    candidates = [
+        os.path.join(BASE_DIR, "background.png"),
+        os.path.join(BASE_DIR, "background.jpg"),
+        os.path.join(BASE_DIR, "assets", "bg.png"),
+        os.path.join(BASE_DIR, "assets", "bg.jpg"),
+    ]
+    for path in candidates:
+        if os.path.exists(path) and os.path.isfile(path):
+            ext = os.path.splitext(path)[1].lower()
+            mime = "image/jpeg" if ext in (".jpg", ".jpeg") else "image/png"
+            with open(path, "rb") as f:
+                encoded = base64.b64encode(f.read()).decode("ascii")
+            return f"data:{mime};base64,{encoded}"
+    return None
+
+
+bg_uri = load_background_data_uri()
+if bg_uri:
+    app_bg_image = f'url("{bg_uri}")'
+    app_bg_pos = "center center"
+else:
+    # Anatomical human-heart illustration by Patrick J. Lynch, CC BY 2.5.
+    app_bg_image = 'url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg")'
+    app_bg_pos = "72% 38%"
+
+# ------------------------------ Liquid Glass Styling ------------------------------
 st.markdown(
-    """
+    f"""
     <style>
     @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 
-    :root {
-        --bg: #070b14;
-        --panel: rgba(20, 22, 42, .56);
-        --panel-2: rgba(26, 28, 52, .62);
-        --line: rgba(255, 220, 232, .22);
-        --muted: #cfd3e6;
-        --text: #f7f8ff;
-        --accent: #ff5b7e;
-        --accent-2: #ff8b6a;
-        --cyan: #5ed7e8;
-    }
+    :root {{
+        --bg: #060913;
+        --glass-border: rgba(255, 224, 236, .26);
+        --glass-border-bright: rgba(255, 236, 244, .38);
+        --glass-highlight: rgba(255, 255, 255, .26);
+        --muted: #d5d7ea;
+        --text: #f8f9ff;
+        --accent: #ff6286;
+        --cyan: #67e0f0;
+    }}
 
-    html, body, [class*="css"] {
+    html, body, [class*="css"] {{
         font-family: 'DM Sans', sans-serif;
-    }
+    }}
 
-    .stApp {
+    /* Full-bleed 3D heart & floating blood cells backdrop */
+    .stApp {{
         color: var(--text);
-        /* Anatomical human-heart illustration by Patrick J. Lynch, CC BY 2.5.
-           The image is a page background only; all Streamlit widgets stay interactive. */
         background:
-          linear-gradient(90deg, rgba(6, 8, 20, .92) 0%, rgba(10, 11, 28, .76) 36%, rgba(16, 10, 28, .42) 68%, rgba(8, 9, 22, .65) 100%),
-          radial-gradient(ellipse at 74% 34%, rgba(255, 64, 112, .24), transparent 42%),
-          url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg")
-          72% 38% / cover fixed no-repeat,
-          #070b14;
+          radial-gradient(ellipse at 20% 25%, rgba(12, 16, 36, .48), transparent 60%),
+          linear-gradient(90deg, rgba(6, 9, 22, .62) 0%, rgba(10, 12, 28, .28) 45%, rgba(8, 10, 24, .16) 100%),
+          {app_bg_image}
+          {app_bg_pos} / cover fixed no-repeat,
+          var(--bg);
         background-attachment: fixed;
-    }
+    }}
 
-    [data-testid="stHeader"] {
-        background: rgba(7, 11, 20, .18);
-    }
+    [data-testid="stHeader"] {{
+        background: transparent !important;
+    }}
 
-    /* Glassmorphic Left Sidebar */
-    [data-testid="stSidebar"] {
-        background: linear-gradient(165deg, rgba(34, 38, 66, .74), rgba(14, 15, 34, .78)) !important;
-        border: 1px solid rgba(255, 215, 228, .22);
-        border-radius: 0 26px 26px 0;
-        box-shadow: 14px 0 55px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .15);
-        backdrop-filter: blur(26px) saturate(155%);
-        -webkit-backdrop-filter: blur(26px) saturate(155%);
-    }
-    [data-testid="stSidebar"] > div {
+    /* Liquid Floating Glass Sidebar */
+    [data-testid="stSidebar"] {{
+        background: linear-gradient(
+            165deg,
+            rgba(76, 68, 114, .28) 0%,
+            rgba(28, 32, 62, .34) 52%,
+            rgba(12, 15, 34, .44) 100%
+        ) !important;
+        border: 1px solid var(--glass-border);
+        border-radius: 0 28px 28px 0;
+        margin: .6rem 0;
+        box-shadow:
+            18px 0 60px rgba(0, 0, 0, .42),
+            inset 0 1px 0 var(--glass-highlight),
+            inset -1px 0 16px rgba(255, 200, 220, .12);
+        backdrop-filter: blur(28px) saturate(175%);
+        -webkit-backdrop-filter: blur(28px) saturate(175%);
+    }}
+    [data-testid="stSidebar"] > div {{
         padding-top: 1.35rem;
-    }
-    [data-testid="stSidebar"] .brand {
+    }}
+    [data-testid="stSidebar"] .brand {{
         font-family: 'Space Grotesk', sans-serif;
         font-size: 1.65rem;
         font-weight: 700;
         letter-spacing: -.03em;
         color: #fff;
         margin-bottom: .1rem;
-    }
-    [data-testid="stSidebar"] .brand:before {
-        content: "♡ ";
-        color: #ff7c99;
-    }
-    [data-testid="stSidebar"] .brand span {
+        display: flex;
+        align-items: center;
+        gap: .45rem;
+    }}
+    [data-testid="stSidebar"] .brand span {{
         color: var(--accent);
-    }
-    [data-testid="stSidebar"] .side-caption {
-        color: #c7cce0;
+    }}
+    [data-testid="stSidebar"] .side-caption {{
+        color: #d2d4e8;
         font-size: .78rem;
-        letter-spacing: 0;
-        text-transform: none;
-    }
-    [data-testid="stSidebar"] [data-testid="stRadio"] > label {
-        color: #cbd2e8 !important;
+        margin-bottom: .4rem;
+    }}
+    [data-testid="stSidebar"] [data-testid="stRadio"] > label {{
+        color: #d4d8ec !important;
         font-weight: 700;
         letter-spacing: .12em;
-        font-size: .72rem;
-    }
-    [data-testid="stSidebar"] [role="radiogroup"] label {
-        background: rgba(255, 255, 255, .03);
-        border: 1px solid rgba(255, 255, 255, .07);
-        border-radius: 14px;
-        padding: .72rem .82rem;
+        font-size: .7rem;
+    }}
+    [data-testid="stSidebar"] [role="radiogroup"] label {{
+        background: linear-gradient(135deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02));
+        border: 1px solid rgba(255, 255, 255, .10);
+        border-radius: 15px;
+        padding: .72rem .85rem;
         margin: .32rem 0;
-        transition: background .2s ease, border-color .2s ease, transform .15s ease;
-    }
-    [data-testid="stSidebar"] [role="radiogroup"] label:hover {
-        background: rgba(255, 255, 255, .09);
-        border-color: rgba(255, 190, 210, .28);
-    }
-    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
-        background: linear-gradient(100deg, rgba(255, 102, 136, .82), rgba(118, 64, 108, .74));
-        border-color: rgba(255, 195, 212, .45);
-        box-shadow: 0 8px 24px rgba(255, 74, 119, .24);
-    }
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10);
+        transition: all .2s ease;
+    }}
+    [data-testid="stSidebar"] [role="radiogroup"] label:hover {{
+        background: linear-gradient(135deg, rgba(255, 255, 255, .15), rgba(255, 180, 200, .07));
+        border-color: rgba(255, 200, 218, .34);
+    }}
+    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
+        background: linear-gradient(105deg, rgba(255, 108, 144, .76), rgba(146, 76, 128, .62));
+        border-color: rgba(255, 218, 230, .56);
+        box-shadow:
+            0 10px 28px rgba(255, 74, 119, .28),
+            inset 0 1px 0 rgba(255, 255, 255, .36);
+    }}
 
-    .block-container {
+    .block-container {{
         max-width: 1580px;
-        padding-top: .95rem;
+        padding-top: .85rem;
         padding-bottom: 2.5rem;
-    }
+    }}
 
-    h1, h2, h3 {
+    h1, h2, h3 {{
         font-family: 'Space Grotesk', sans-serif !important;
-        color: #f7f8ff;
-    }
+        color: #f8f9ff;
+    }}
 
-    .eyebrow {
-        color: #ff9ab0;
+    .eyebrow {{
+        color: #ffa2b6;
         font-size: .72rem;
         font-weight: 700;
         letter-spacing: .16em;
         text-transform: uppercase;
-        margin-bottom: .4rem;
-    }
+        margin-bottom: .35rem;
+    }}
 
-    /* Translucent Hero Section */
-    .hero-layout {
+    /* Liquid Glass Hero Banner */
+    .hero-layout {{
         min-height: 295px;
-        margin: 0 0 1.1rem;
+        margin: 0 0 1.05rem;
         padding: 2.1rem 2.4rem;
-        border: 1px solid rgba(255, 190, 210, .28);
-        border-radius: 26px;
+        border: 1px solid var(--glass-border);
+        border-radius: 28px;
         position: relative;
         overflow: hidden;
-        background:
-          linear-gradient(95deg, rgba(11, 13, 28, .90) 0%, rgba(18, 15, 36, .72) 42%, rgba(26, 14, 34, .28) 76%, rgba(12, 12, 26, .22) 100%),
-          url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg") 75% 40% / cover no-repeat,
-          rgba(10, 13, 26, .86);
-        box-shadow: 0 22px 68px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .16);
-        backdrop-filter: blur(18px) saturate(145%);
-        -webkit-backdrop-filter: blur(18px) saturate(145%);
-    }
-    .hero-copy {
-        max-width: 50%;
+        background: linear-gradient(
+            105deg,
+            rgba(22, 24, 48, .52) 0%,
+            rgba(46, 30, 62, .24) 44%,
+            rgba(255, 255, 255, .04) 100%
+        );
+        box-shadow:
+            0 24px 70px rgba(0, 0, 0, .34),
+            inset 0 1px 0 var(--glass-highlight),
+            inset 0 -1px 0 rgba(255, 195, 215, .14);
+        backdrop-filter: blur(14px) saturate(155%);
+        -webkit-backdrop-filter: blur(14px) saturate(155%);
+    }}
+    .hero-copy {{
+        max-width: 52%;
         position: relative;
         z-index: 1;
-    }
-    .hero-kicker {
-        color: #ffc4d2;
+    }}
+    .hero-kicker {{
+        color: #ffd0dc;
         font-size: .72rem;
-        letter-spacing: .15em;
+        letter-spacing: .16em;
         font-weight: 700;
         text-transform: uppercase;
-    }
-    .hero-layout h1 {
-        font-size: clamp(2.5rem, 4.8vw, 3.85rem);
+    }}
+    .hero-layout h1 {{
+        font-size: clamp(2.55rem, 4.9vw, 3.9rem);
         line-height: 1.03;
         letter-spacing: -.04em;
-        margin: .65rem 0 .65rem;
-    }
-    .hero-layout h1 span {
-        color: #ff7a98;
-    }
-    .hero-layout p {
-        color: #e4e1ee;
-        font-size: 1.04rem;
+        margin: .6rem 0 .65rem;
+        text-shadow: 0 4px 26px rgba(0, 0, 0, .42);
+    }}
+    .hero-layout h1 span {{
+        color: #ff7e9c;
+    }}
+    .hero-layout p {{
+        color: #eeeaf6;
+        font-size: 1.05rem;
         line-height: 1.45;
-        margin-bottom: .4rem;
-    }
-    .hero-note {
+        margin-bottom: .45rem;
+        text-shadow: 0 2px 16px rgba(0, 0, 0, .40);
+    }}
+    .hero-note {{
         display: inline-block;
         margin-top: .65rem;
-        padding: .58rem 1.05rem;
-        border: 1px solid rgba(255, 168, 195, .36);
+        padding: .58rem 1.15rem;
+        border: 1px solid rgba(255, 196, 218, .44);
         border-radius: 999px;
-        color: #ffe8ef;
-        background: rgba(255, 255, 255, .08);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
+        color: #fff2f6;
+        background: linear-gradient(135deg, rgba(255, 255, 255, .16), rgba(255, 120, 155, .12));
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
         font-size: .7rem;
         font-weight: 600;
-        letter-spacing: .09em;
-    }
+        letter-spacing: .10em;
+    }}
 
-    /* Section Header */
-    .glass-heading {
+    /* Liquid Glass Form Container */
+    div[data-testid="stForm"] {{
+        padding: 1.35rem 1.4rem 1.1rem;
+        border-radius: 26px;
+        background: linear-gradient(
+            145deg,
+            rgba(74, 64, 108, .28) 0%,
+            rgba(28, 30, 58, .32) 52%,
+            rgba(14, 17, 36, .40) 100%
+        ) !important;
+        border: 1px solid var(--glass-border) !important;
+        box-shadow:
+            0 22px 56px rgba(0, 0, 0, .36),
+            inset 0 1px 0 var(--glass-highlight),
+            inset 0 0 28px rgba(255, 255, 255, .04);
+        backdrop-filter: blur(28px) saturate(175%);
+        -webkit-backdrop-filter: blur(28px) saturate(175%);
+    }}
+
+    .form-card-header {{
         display: flex;
-        gap: .8rem;
         align-items: center;
-        padding: .65rem .85rem;
-        margin: .1rem 0 .55rem;
-        color: #fff;
-        font-size: 1.22rem;
-        background: linear-gradient(135deg, rgba(44, 42, 72, .52), rgba(18, 20, 40, .48));
-        border: 1px solid rgba(255, 215, 228, .18);
-        border-radius: 18px;
-        backdrop-filter: blur(18px) saturate(145%);
-        -webkit-backdrop-filter: blur(18px) saturate(145%);
-    }
-    .glass-heading small {
-        display: block;
-        color: #d4cfe3;
-        font-size: .78rem;
-        font-weight: 400;
-        margin-top: .12rem;
-    }
-    .glass-icon {
-        font-size: 1.55rem;
-        color: #ffc4d4;
-    }
-
-    /* Glassmorphic Form Container */
-    div[data-testid="stForm"] {
-        padding: 1.15rem 1.2rem .9rem;
-        border-radius: 22px;
-        background: linear-gradient(145deg, rgba(58, 52, 84, .54), rgba(20, 22, 44, .58)) !important;
-        border: 1px solid rgba(240, 224, 255, .24) !important;
-        box-shadow: 0 18px 48px rgba(0, 0, 0, .30), inset 0 1px 0 rgba(255, 255, 255, .15);
-        backdrop-filter: blur(22px) saturate(155%);
-        -webkit-backdrop-filter: blur(22px) saturate(155%);
-    }
-
-    .section-kicker {
-        color: #ff8ea6;
-        font-size: .73rem;
+        gap: .85rem;
+        margin-bottom: 1.05rem;
+        padding-bottom: .75rem;
+        border-bottom: 1px solid rgba(255, 224, 236, .14);
+    }}
+    .form-card-icon {{
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, rgba(255, 120, 155, .26), rgba(255, 255, 255, .08));
+        border: 1px solid rgba(255, 210, 226, .34);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26);
+        color: #ffd0de;
+    }}
+    .form-card-title {{
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 1.25rem;
         font-weight: 700;
-        letter-spacing: .14em;
-        text-transform: uppercase;
-        margin: .45rem 0 .75rem;
-    }
+        color: #fff;
+        line-height: 1.15;
+    }}
+    .form-card-sub {{
+        font-size: .8rem;
+        color: #d6d3e6;
+        margin-top: .12rem;
+    }}
 
-    /* Translucent Inputs */
+    /* Custom Field Labels with Inline Icons */
+    .field-label {{
+        display: flex;
+        align-items: center;
+        gap: .42rem;
+        font-size: .82rem;
+        font-weight: 600;
+        color: #f4f5fc;
+        margin: .35rem 0 .28rem;
+    }}
+    .field-label svg {{
+        width: 14px;
+        height: 14px;
+        color: #ffb8ca;
+        flex-shrink: 0;
+    }}
+
+    /* Translucent Liquid Glass Inputs */
     div[data-testid="stNumberInput"] input,
     div[data-testid="stSelectbox"] > div > div,
     div[data-testid="stTextInput"] input,
-    div[data-testid="stTextArea"] textarea {
-        background: rgba(24, 26, 48, .58) !important;
-        color: #f7f8ff !important;
-        border: 1px solid rgba(235, 226, 255, .25) !important;
-        border-radius: 13px !important;
+    div[data-testid="stTextArea"] textarea {{
+        background: linear-gradient(145deg, rgba(66, 62, 98, .28), rgba(20, 23, 44, .38)) !important;
+        color: #f8f9ff !important;
+        border: 1px solid rgba(255, 224, 236, .24) !important;
+        border-radius: 14px !important;
         min-height: 2.55rem;
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-    }
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16);
+        backdrop-filter: blur(18px) saturate(160%);
+        -webkit-backdrop-filter: blur(18px) saturate(160%);
+    }}
+    div[data-testid="stNumberInput"] input::placeholder,
+    div[data-testid="stTextInput"] input::placeholder {{
+        color: rgba(226, 228, 244, .58) !important;
+    }}
     div[data-testid="stSelectbox"] svg,
-    div[data-testid="stNumberInput"] button {
-        color: #f5f7ff !important;
-    }
+    div[data-testid="stNumberInput"] button {{
+        color: #f6f7ff !important;
+    }}
     div[data-testid="stNumberInput"] input:focus,
-    div[data-testid="stSelectbox"] > div > div:focus-within {
-        border-color: #ff7b97 !important;
-        box-shadow: 0 0 0 2px rgba(255, 91, 126, .20) !important;
-    }
-    div[data-testid="stWidgetLabel"] p {
-        font-size: .83rem;
-        font-weight: 600;
-        color: #f2f3fc;
-    }
+    div[data-testid="stSelectbox"] > div > div:focus-within,
+    div[data-testid="stTextInput"] input:focus {{
+        border-color: #ff86a2 !important;
+        box-shadow: 0 0 0 2px rgba(255, 98, 134, .25), inset 0 1px 0 rgba(255, 255, 255, .24) !important;
+    }}
 
-    /* Right Column Glass Cards */
-    .side-glass-card {
-        border: 1px solid rgba(238, 224, 255, .24);
-        border-radius: 20px;
-        padding: 1.15rem 1.15rem;
-        margin: .2rem 0 .9rem;
-        background: linear-gradient(145deg, rgba(64, 52, 86, .58), rgba(22, 22, 46, .62));
-        box-shadow: 0 16px 42px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .15);
-        backdrop-filter: blur(22px) saturate(155%);
-        -webkit-backdrop-filter: blur(22px) saturate(155%);
-    }
-    .side-card-title {
+    /* Right Column Liquid Floating Glass Cards */
+    .side-glass-card {{
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        padding: 1.2rem 1.2rem;
+        margin: 0 0 .95rem;
+        background: linear-gradient(
+            145deg,
+            rgba(82, 68, 114, .28) 0%,
+            rgba(32, 30, 62, .32) 55%,
+            rgba(14, 16, 36, .40) 100%
+        );
+        box-shadow:
+            0 20px 50px rgba(0, 0, 0, .34),
+            inset 0 1px 0 var(--glass-highlight);
+        backdrop-filter: blur(28px) saturate(175%);
+        -webkit-backdrop-filter: blur(28px) saturate(175%);
+    }}
+    .side-card-title {{
         color: #fff;
+        font-family: 'Space Grotesk', sans-serif;
         font-weight: 700;
-        font-size: .98rem;
+        font-size: 1.02rem;
         margin-bottom: .65rem;
-    }
-    .side-glass-card p {
-        color: #e0dce9;
-        font-size: .82rem;
-        line-height: 1.55;
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+    }}
+    .side-glass-card p {{
+        color: #e6e2f0;
+        font-size: .83rem;
+        line-height: 1.58;
         margin: 0;
-    }
-    .side-card-foot {
-        color: #c4c8da;
-        font-size: .72rem;
-        margin-top: .75rem;
-    }
-    .side-glass-card ul {
-        padding-left: 1.1rem;
-        margin: .3rem 0 0;
-        color: #ebe7f4;
-        font-size: .81rem;
-        line-height: 1.8;
-    }
-    .side-glass-card li::marker {
-        color: #70dfb0;
-    }
-    .side-glass-card.warning {
-        border-color: rgba(255, 175, 115, .36);
-    }
+    }}
+    .side-card-foot {{
+        color: #cbcfe2;
+        font-size: .74rem;
+        margin-top: .8rem;
+        padding-top: .6rem;
+        border-top: 1px solid rgba(255, 224, 236, .14);
+    }}
+    .side-glass-card ul {{
+        padding-left: 1.15rem;
+        margin: .35rem 0 0;
+        color: #f0edf8;
+        font-size: .82rem;
+        line-height: 1.85;
+    }}
+    .side-glass-card li::marker {{
+        color: #74e8b8;
+    }}
+    .side-glass-card.warning {{
+        border-color: rgba(255, 190, 128, .38);
+    }}
 
-    /* Glass Panels, Stats, Metrics & Expanders */
-    .panel, .stat, div[data-testid="stMetric"], div[data-testid="stExpander"] {
-        background: linear-gradient(145deg, rgba(52, 48, 78, .56), rgba(18, 22, 42, .60)) !important;
-        border: 1px solid rgba(235, 226, 255, .22) !important;
-        box-shadow: 0 16px 44px rgba(0, 0, 0, .26), inset 0 1px 0 rgba(255, 255, 255, .14);
-        backdrop-filter: blur(22px) saturate(155%);
-        -webkit-backdrop-filter: blur(22px) saturate(155%);
-    }
-    .panel {
-        border-radius: 20px;
+    /* Liquid Glass Panels, Stats, Metrics & Expanders */
+    .panel, .stat, div[data-testid="stMetric"], div[data-testid="stExpander"] {{
+        background: linear-gradient(
+            145deg,
+            rgba(76, 66, 110, .28) 0%,
+            rgba(26, 28, 56, .34) 55%,
+            rgba(12, 15, 34, .42) 100%
+        ) !important;
+        border: 1px solid var(--glass-border) !important;
+        box-shadow:
+            0 18px 46px rgba(0, 0, 0, .32),
+            inset 0 1px 0 var(--glass-highlight);
+        backdrop-filter: blur(26px) saturate(170%);
+        -webkit-backdrop-filter: blur(26px) saturate(170%);
+    }}
+    .panel {{
+        border-radius: 22px;
         padding: 1.2rem 1.3rem;
         margin-bottom: 1rem;
-    }
-    .panel-title {
-        color: #f6f8ff;
+    }}
+    .panel-title {{
+        color: #f8f9ff;
         font-weight: 700;
         font-size: 1rem;
         margin-bottom: .2rem;
-    }
-    .panel-sub {
-        color: #d2d7e8 !important;
+    }}
+    .panel-sub {{
+        color: #d7dceb !important;
         font-size: .83rem;
         margin-bottom: .85rem;
-    }
-    .stat {
-        border-radius: 18px;
+    }}
+    .stat {{
+        border-radius: 20px;
         padding: 1rem 1.15rem;
         min-height: 108px;
-    }
-    .stat-label {
-        color: #d9dced !important;
+    }}
+    .stat-label {{
+        color: #dde1f2 !important;
         font-size: .76rem;
         text-transform: uppercase;
         letter-spacing: .1em;
-    }
-    .stat-value {
+    }}
+    .stat-value {{
         color: #fff;
         font-family: 'Space Grotesk';
         font-size: 1.85rem;
         font-weight: 700;
         margin-top: .25rem;
-    }
-    .stat-note {
-        color: #cfd4e6 !important;
+    }}
+    .stat-note {{
+        color: #d4d9ec !important;
         font-size: .76rem;
         margin-top: .15rem;
-    }
+    }}
 
-    .disclaimer {
-        border: 1px solid rgba(112, 218, 232, .30);
+    .disclaimer {{
+        border: 1px solid rgba(118, 224, 238, .34);
         border-left: 3px solid var(--cyan);
-        border-radius: 14px;
-        background: rgba(22, 42, 62, .56);
-        color: #e2ecf6;
+        border-radius: 16px;
+        background: linear-gradient(135deg, rgba(28, 56, 78, .38), rgba(14, 26, 44, .46));
+        color: #e6eff8;
         padding: .85rem 1rem;
         font-size: .83rem;
         line-height: 1.5;
         margin: .8rem 0 1.2rem;
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-    }
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16);
+        backdrop-filter: blur(22px);
+        -webkit-backdrop-filter: blur(22px);
+    }}
 
-    /* Pill Gradient Buttons */
+    /* Coral-Rose Pill Gradient Buttons */
     div.stButton > button,
-    div[data-testid="stFormSubmitButton"] button {
-        min-height: 2.85rem;
+    div[data-testid="stFormSubmitButton"] button {{
+        min-height: 2.95rem;
         border-radius: 999px;
-        border: 1px solid rgba(255, 208, 220, .48) !important;
-        background: linear-gradient(105deg, #ff6688, #c93b70) !important;
+        border: 1px solid rgba(255, 218, 230, .54) !important;
+        background: linear-gradient(100deg, rgba(255, 114, 144, .88), rgba(214, 72, 116, .84)) !important;
         color: #fff !important;
         font-weight: 700;
-        padding: .68rem 1.5rem;
-        box-shadow: 0 10px 28px rgba(231, 54, 105, .32), inset 0 1px 0 rgba(255, 255, 255, .25);
+        font-size: .95rem;
+        letter-spacing: .01em;
+        padding: .7rem 1.6rem;
+        box-shadow:
+            0 12px 32px rgba(235, 64, 112, .36),
+            inset 0 1px 0 rgba(255, 255, 255, .38);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
         transition: transform .18s ease, filter .18s ease, box-shadow .18s ease;
-    }
+    }}
     div.stButton > button:hover,
-    div[data-testid="stFormSubmitButton"] button:hover {
+    div[data-testid="stFormSubmitButton"] button:hover {{
         filter: brightness(1.08);
         transform: translateY(-1px);
-        box-shadow: 0 12px 32px rgba(231, 54, 105, .40);
-    }
+        box-shadow: 0 14px 36px rgba(235, 64, 112, .46), inset 0 1px 0 rgba(255, 255, 255, .44);
+    }}
 
-    [data-testid="stProgressBar"] > div > div {
+    [data-testid="stProgressBar"] > div > div {{
         background: linear-gradient(90deg, #f04468, #ff9b72);
-    }
+    }}
 
-    .gauge-wrap {
+    .gauge-wrap {{
         display: flex;
         align-items: center;
         justify-content: center;
         padding: 1.15rem 0 .4rem;
-    }
-    .gauge {
+    }}
+    .gauge {{
         width: 205px;
         height: 205px;
         border-radius: 50%;
         display: flex;
         align-items: center;
         justify-content: center;
-        background: conic-gradient(#ff6381 var(--pct), rgba(36, 51, 75, .75) 0);
+        background: conic-gradient(#ff6381 var(--pct), rgba(36, 51, 75, .55) 0);
         position: relative;
-        box-shadow: 0 0 40px rgba(255, 85, 118, .15);
-    }
-    .gauge:before {
+        box-shadow: 0 0 42px rgba(255, 85, 118, .20);
+    }}
+    .gauge:before {{
         content: "";
         position: absolute;
         inset: 13px;
         border-radius: 50%;
-        background: rgba(10, 18, 34, .88);
-        border: 1px solid rgba(220, 230, 255, .22);
-        backdrop-filter: blur(12px);
-    }
-    .gauge-inner {
+        background: rgba(12, 18, 36, .74);
+        border: 1px solid rgba(255, 224, 236, .28);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .20);
+        backdrop-filter: blur(18px);
+    }}
+    .gauge-inner {{
         position: relative;
         text-align: center;
-    }
-    .gauge-number {
+    }}
+    .gauge-number {{
         color: #fff;
         font-family: 'Space Grotesk';
         font-size: 2.35rem;
         font-weight: 700;
         line-height: 1.1;
-    }
-    .gauge-caption {
-        color: #b4c0d4;
+    }}
+    .gauge-caption {{
+        color: #bcc8dc;
         font-size: .72rem;
         letter-spacing: .12em;
         text-transform: uppercase;
         margin-top: .35rem;
-    }
+    }}
 
-    .small-muted {
-        color: #cfd4e6 !important;
+    .small-muted {{
+        color: #d4d9ec !important;
         font-size: .78rem;
-    }
-    .inner-page-head {
+    }}
+    .inner-page-head {{
         padding: .45rem 0 .9rem;
-    }
-    div[data-testid="stAlert"] {
-        background: rgba(20, 32, 54, .72);
-        border: 1px solid rgba(225, 235, 255, .20);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-    }
+    }}
+    div[data-testid="stAlert"] {{
+        background: linear-gradient(135deg, rgba(32, 42, 68, .48), rgba(15, 22, 40, .56));
+        border: 1px solid rgba(255, 224, 236, .22);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+    }}
 
-    button:focus-visible, input:focus-visible, select:focus-visible {
+    button:focus-visible, input:focus-visible, select:focus-visible {{
         outline: 2px solid #ff91a6 !important;
         outline-offset: 2px !important;
-    }
+    }}
 
-    @media (max-width: 1050px) {
-        .hero-copy { max-width: 65%; }
-        .hero-layout { background-position: 65% center; }
-    }
-    @media (max-width: 760px) {
-        .hero-copy { max-width: 100%; }
-        .hero-layout { padding: 1.4rem; min-height: 255px; }
-        .block-container { padding-left: 1rem; padding-right: 1rem; }
-    }
-    @media (prefers-reduced-transparency: reduce) {
-        .hero-layout, .panel, .stat, [data-testid="stSidebar"], div[data-testid="stForm"], div[data-testid="stExpander"] {
+    @media (max-width: 1050px) {{
+        .hero-copy {{ max-width: 65%; }}
+    }}
+    @media (max-width: 760px) {{
+        .hero-copy {{ max-width: 100%; }}
+        .hero-layout {{ padding: 1.4rem; min-height: 255px; }}
+        .block-container {{ padding-left: 1rem; padding-right: 1rem; }}
+    }}
+    @media (prefers-reduced-transparency: reduce) {{
+        .hero-layout, .panel, .stat, [data-testid="stSidebar"], div[data-testid="stForm"], div[data-testid="stExpander"] {{
             backdrop-filter: none;
             -webkit-backdrop-filter: none;
             background: rgba(13, 19, 35, .96) !important;
-        }
-    }
+        }}
+    }}
 
-    footer { visibility: hidden; }
+    footer {{ visibility: hidden; }}
     </style>
     """,
     unsafe_allow_html=True,
 )
+
+# ------------------------------ Inline SVG Icons ------------------------------
+ICONS = {
+    "user": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.8-3.6 5-5.5 8-5.5s6.2 1.9 8 5.5"/></svg>',
+    "sex": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="14" r="5"/><path d="M14 10l6-6M15 4h5v5"/></svg>',
+    "heart": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9-9a5.2 5.2 0 0 1 9-4.5A5.2 5.2 0 0 1 21 12c-2 4.5-9 9-9 9z"/></svg>',
+    "pulse": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
+    "drop": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3z"/></svg>',
+    "sugar": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12h6M12 9v6"/></svg>',
+    "ecg": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M6 12h3l2-4 2 8 2-4h3"/></svg>',
+    "bolt": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>',
+    "trend": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>',
+    "vessels": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>',
+    "shield": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/></svg>',
+    "patient_header": '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 20c1.5-3.4 4.3-5 7-5s5.5 1.6 7 5"/><path d="M17 8h5M19.5 5.5v5"/></svg>',
+}
+
+
+def field_label(icon_key: str, text: str):
+    st.markdown(
+        f'<div class="field-label">{ICONS[icon_key]}<span>{text}</span></div>',
+        unsafe_allow_html=True,
+    )
+
 
 # ------------------------------ Model ------------------------------
 @st.cache_resource
@@ -514,6 +634,9 @@ def format_scalar_label(val) -> str:
 
 
 def predict_heart_disease_prob(orange_model, values_map: dict):
+    if orange_model is None:
+        raise ValueError("Model is not loaded. Ensure heart_model.pkcls exists in the app directory.")
+
     domain = orange_model.domain
     normalized_lookup = {normalize_name(k): v for k, v in values_map.items()}
 
@@ -575,94 +698,141 @@ def predict_heart_disease_prob(orange_model, values_map: dict):
     return probability, neg_probability, list(probs), pos_idx, row
 
 
-def render_patient_assessment(model, form_key: str = "patient_profile_form"):
-    st.markdown('<div class="eyebrow">WORKSPACE / PATIENT ASSESSMENT</div>', unsafe_allow_html=True)
-    st.title("Patient profile")
-    st.markdown(
-        '<div class="panel-sub">Enter the 13 attributes expected by the trained model. Defaults are example values.</div>',
-        unsafe_allow_html=True,
-    )
+def render_patient_assessment(model, form_key: str = "patient_profile_form", standalone: bool = False):
+    if standalone:
+        st.markdown('<div class="eyebrow">WORKSPACE / PATIENT ASSESSMENT</div>', unsafe_allow_html=True)
+        st.title("Patient profile")
+        st.markdown(
+            '<div class="panel-sub">Enter the 13 attributes expected by the trained model. Leave blank to use example defaults.</div>',
+            unsafe_allow_html=True,
+        )
 
     with st.form(form_key):
-        st.markdown('<div class="section-kicker">01 — Baseline profile & vitals</div>', unsafe_allow_html=True)
-        a, b, c = st.columns(3)
-        with a:
-            age = st.number_input("Age (years)", 1, 120, 54, 1)
-            sex = st.selectbox("Sex", [0, 1], format_func=lambda x: "0 — Female" if x == 0 else "1 — Male")
-        with b:
-            trestbps = st.number_input("Resting blood pressure (mm Hg)", 50, 260, 130, 1)
-            chol = st.number_input("Serum cholesterol (mg/dl)", 80, 700, 240, 1)
-        with c:
-            fbs = st.selectbox("Fasting blood sugar > 120 mg/dl", [0, 1], format_func=lambda x: "0 — No" if x == 0 else "1 — Yes")
-            thalach = st.number_input("Maximum heart rate achieved (bpm)", 40, 250, 150, 1)
+        st.markdown(
+            f"""
+            <div class="form-card-header">
+              <div class="form-card-icon">{ICONS["patient_header"]}</div>
+              <div>
+                <div class="form-card-title">Patient Input</div>
+                <div class="form-card-sub">Enter the patient details below</div>
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
-        st.markdown('<div class="section-kicker">02 — Cardiac & diagnostic markers</div>', unsafe_allow_html=True)
-        d, e = st.columns(2)
-        with d:
+        col1, col2 = st.columns(2, gap="medium")
+
+        with col1:
+            field_label("user", "Age (Years)")
+            age = st.number_input("Age (Years)", 1, 120, None, 1, placeholder="Enter value... (e.g. 54)", label_visibility="collapsed")
+
+            field_label("heart", "Chest Pain Type (0-3)")
             cp = st.selectbox(
-                "Chest pain type (cp)",
+                "Chest Pain Type (0-3)",
                 [0, 1, 2, 3],
                 format_func=lambda x: {
-                    0: "0 — Typical / code 0",
+                    0: "0 — Typical angina",
                     1: "1 — Atypical angina",
                     2: "2 — Non-anginal pain",
-                    3: "3 — Asymptomatic / code 3",
+                    3: "3 — Asymptomatic",
                 }[x],
+                label_visibility="collapsed",
             )
+
+            field_label("drop", "Serum Cholesterol")
+            chol = st.number_input("Serum Cholesterol", 80, 700, None, 1, placeholder="Enter value... (e.g. 240)", label_visibility="collapsed")
+
+            field_label("ecg", "Resting ECG (0-2)")
             restecg = st.selectbox(
-                "Resting ECG (restecg)",
+                "Resting ECG (0-2)",
                 [0, 1, 2],
                 format_func=lambda x: {
                     0: "0 — Normal",
                     1: "1 — ST-T wave abnormality",
                     2: "2 — Left ventricular hypertrophy",
                 }[x],
+                label_visibility="collapsed",
             )
+
+            field_label("bolt", "Exercise Induced Angina")
             exang = st.selectbox(
-                "Exercise-induced angina (exang)",
+                "Exercise Induced Angina",
                 [0, 1],
                 format_func=lambda x: "0 — No" if x == 0 else "1 — Yes",
+                label_visibility="collapsed",
             )
-        with e:
-            oldpeak = st.number_input("ST depression (oldpeak)", 0.0, 10.0, 1.0, 0.1)
+
+            field_label("trend", "Slope of Peak Exercise ST")
             slope = st.selectbox(
-                "Peak exercise ST slope (slope)",
+                "Slope of Peak Exercise ST",
                 [0, 1, 2],
                 format_func=lambda x: {
-                    0: "0 — Upsloping / code 0",
-                    1: "1 — Flat / code 1",
-                    2: "2 — Downsloping / code 2",
+                    0: "0 — Upsloping",
+                    1: "1 — Flat",
+                    2: "2 — Downsloping",
                 }[x],
+                label_visibility="collapsed",
             )
-            ca = st.selectbox("Major vessels coloured (ca)", [0, 1, 2, 3, 4])
 
-        st.markdown('<div class="section-kicker">03 — Additional marker</div>', unsafe_allow_html=True)
-        thal = st.selectbox(
-            "Thalassemia (thal)",
-            [0, 1, 2, 3],
-            index=2,
-            format_func=lambda x: {
-                0: "0 — Null / code 0",
-                1: "1 — Fixed defect",
-                2: "2 — Normal",
-                3: "3 — Reversible defect",
-            }[x],
-        )
+            field_label("shield", "Thalassemia (0-3)")
+            thal = st.selectbox(
+                "Thalassemia (0-3)",
+                [0, 1, 2, 3],
+                index=2,
+                format_func=lambda x: {
+                    0: "0 — Null / code 0",
+                    1: "1 — Fixed defect",
+                    2: "2 — Normal",
+                    3: "3 — Reversible defect",
+                }[x],
+                label_visibility="collapsed",
+            )
 
-        submitted = st.form_submit_button("Run model prediction", use_container_width=True)
+        with col2:
+            field_label("sex", "Sex (0=F, 1=M)")
+            sex = st.selectbox(
+                "Sex (0=F, 1=M)",
+                [0, 1],
+                format_func=lambda x: "0 — Female" if x == 0 else "1 — Male",
+                label_visibility="collapsed",
+            )
+
+            field_label("pulse", "Resting Blood Pressure")
+            trestbps = st.number_input("Resting Blood Pressure", 50, 260, None, 1, placeholder="Enter value... (e.g. 130)", label_visibility="collapsed")
+
+            field_label("sugar", "Fasting Blood Sugar > 120")
+            fbs = st.selectbox(
+                "Fasting Blood Sugar > 120",
+                [0, 1],
+                format_func=lambda x: "0 — No (<= 120 mg/dl)" if x == 0 else "1 — Yes (> 120 mg/dl)",
+                label_visibility="collapsed",
+            )
+
+            field_label("heart", "Max Heart Rate")
+            thalach = st.number_input("Max Heart Rate", 40, 250, None, 1, placeholder="Enter value... (e.g. 150)", label_visibility="collapsed")
+
+            field_label("trend", "ST Depression (Oldpeak)")
+            oldpeak = st.number_input("ST Depression (Oldpeak)", 0.0, 10.0, None, 0.1, placeholder="Enter value... (e.g. 1.0)", label_visibility="collapsed")
+
+            field_label("vessels", "Major Vessels (0-3)")
+            ca = st.selectbox("Major Vessels (0-3)", [0, 1, 2, 3, 4], label_visibility="collapsed")
+
+        st.write("")
+        submitted = st.form_submit_button("Predict Risk", use_container_width=True)
 
     if submitted:
         values = {
-            "age": float(age),
+            "age": float(age if age is not None else 54),
             "sex": float(sex),
             "cp": float(cp),
-            "trestbps": float(trestbps),
-            "chol": float(chol),
+            "trestbps": float(trestbps if trestbps is not None else 130),
+            "chol": float(chol if chol is not None else 240),
             "fbs": float(fbs),
             "restecg": float(restecg),
-            "thalach": float(thalach),
+            "thalach": float(thalach if thalach is not None else 150),
             "exang": float(exang),
-            "oldpeak": float(oldpeak),
+            "oldpeak": float(oldpeak if oldpeak is not None else 1.0),
             "slope": float(slope),
             "ca": float(ca),
             "thal": float(thal),
@@ -719,7 +889,10 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form"):
 
 # ------------------------------ Sidebar ------------------------------
 with st.sidebar:
-    st.markdown('<div class="brand">Heart<span>IQ</span></div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="brand"><span style="color:#ff86a4;">♡</span> Heart<span>IQ</span></div>',
+        unsafe_allow_html=True,
+    )
     st.markdown('<div class="side-caption">Cardiovascular Risk Analytics</div>', unsafe_allow_html=True)
     st.write("")
     page = st.radio(
@@ -749,7 +922,7 @@ if page == "Overview":
             <div class="hero-kicker">CARDIOVASCULAR RISK ANALYTICS</div>
             <h1>Your Heart.<br><span>Our Analysis.</span></h1>
             <p>Advanced Machine Learning for<br>Cardiovascular Risk Prediction</p>
-            <div class="hero-note">POWERED BY ORANGE · LOGISTIC REGRESSION</div>
+            <div class="hero-note">AI FOR A HEALTHIER TOMORROW</div>
           </div>
         </section>
         """,
@@ -763,13 +936,9 @@ else:
 
 # ------------------------------ Overview ------------------------------
 if page == "Overview":
-    main_col, info_col = st.columns([2.55, 0.85], gap="medium")
+    main_col, info_col = st.columns([2.35, 0.95], gap="medium")
     with main_col:
-        st.markdown(
-            '<div class="glass-heading"><span class="glass-icon">♡</span><div><b>Patient Input</b><small>Enter the patient details below</small></div></div>',
-            unsafe_allow_html=True,
-        )
-        render_patient_assessment(model, form_key="overview_patient_form")
+        render_patient_assessment(model, form_key="overview_patient_form", standalone=False)
     with info_col:
         st.markdown(
             """
@@ -800,7 +969,7 @@ if page == "Overview":
 
 # ------------------------------ Patient assessment ------------------------------
 elif page == "Patient assessment":
-    render_patient_assessment(model, form_key="full_patient_form")
+    render_patient_assessment(model, form_key="full_patient_form", standalone=True)
 
 # ------------------------------ Prediction analytics ------------------------------
 elif page == "Prediction analytics":
