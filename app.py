@@ -1,163 +1,1039 @@
+import base64
+from collections import deque
+import io
+import json
 import math
 import os
 import pickle
 import re
+from datetime import datetime
 
 import numpy as np
 import Orange
+from PIL import Image
 import streamlit as st
 
 # ------------------------------------------------------------
 # HeartIQ | Cardiovascular Risk Analytics
 # Educational demonstration only. Not a clinical diagnostic tool.
-# Keep heart_model.pkcls in the same folder as this file.
+# Keep heart_model.pkcls and background.png in the same folder.
 # ------------------------------------------------------------
 
 st.set_page_config(
-    page_title="HeartIQ | Cardiovascular Analytics",
+    page_title="HeartIQ | Cardiovascular Risk Analytics",
     page_icon="🫀",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
 MODEL_PATH = "heart_model.pkcls"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 st.session_state.setdefault("active_page", "Overview")
 st.session_state.setdefault("go_to_assessment", False)
 
-if st.session_state["go_to_assessment"]:
+# Apply pending page switch BEFORE instantiating st.radio(..., key="active_page")
+if st.session_state.get("go_to_assessment"):
     st.session_state["active_page"] = "Patient assessment"
     st.session_state["go_to_assessment"] = False
 
-# ------------------------------ Styling ------------------------------
+
+def remove_outer_white_bg(pil_img: Image.Image) -> Image.Image:
+    """Flood-fill outer white background to transparent without erasing eye/teeth highlights."""
+    rgba = pil_img.convert("RGBA")
+    arr = np.array(rgba, dtype=np.uint8)
+    h, w, _ = arr.shape
+    r = arr[:, :, 0].astype(np.int16)
+    g = arr[:, :, 1].astype(np.int16)
+    b = arr[:, :, 2].astype(np.int16)
+
+    is_white = (r >= 225) & (g >= 225) & (b >= 225)
+    visited = np.zeros((h, w), dtype=bool)
+    q = deque()
+
+    for x in range(w):
+        if is_white[0, x] and not visited[0, x]:
+            visited[0, x] = True
+            q.append((0, x))
+        if is_white[h - 1, x] and not visited[h - 1, x]:
+            visited[h - 1, x] = True
+            q.append((h - 1, x))
+    for y in range(h):
+        if is_white[y, 0] and not visited[y, 0]:
+            visited[y, 0] = True
+            q.append((y, 0))
+        if is_white[y, w - 1] and not visited[y, w - 1]:
+            visited[y, w - 1] = True
+            q.append((y, w - 1))
+
+    while q:
+        cy, cx = q.popleft()
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            ny, nx = cy + dy, cx + dx
+            if 0 <= ny < h and 0 <= nx < w and not visited[ny, nx] and is_white[ny, nx]:
+                visited[ny, nx] = True
+                q.append((ny, nx))
+
+    for _ in range(2):
+        prev = visited.copy()
+        for y in range(1, h - 1):
+            for x in range(1, w - 1):
+                if not visited[y, x]:
+                    min_c = min(int(r[y, x]), int(g[y, x]), int(b[y, x]))
+                    if min_c >= 205 and (
+                        prev[y - 1, x] or prev[y + 1, x] or prev[y, x - 1] or prev[y, x + 1]
+                    ):
+                        visited[y, x] = True
+
+    arr[visited, 3] = 0
+    return Image.fromarray(arr, mode="RGBA")
+
+
+@st.cache_data
+def load_logo_data_uri() -> tuple[str | None, str]:
+    candidates = [
+        os.path.join(BASE_DIR, "image_906840.jpg"),
+        os.path.join(BASE_DIR, "image_906840.png"),
+        os.path.join(BASE_DIR, "orange_logo.png"),
+        os.path.join(BASE_DIR, "orange_logo.jpg"),
+        os.path.join(BASE_DIR, "logo.png"),
+        os.path.join(BASE_DIR, "logo.jpg"),
+    ]
+    for path in candidates:
+        if os.path.exists(path) and os.path.isfile(path):
+            with Image.open(path) as img:
+                img.thumbnail((256, 256))
+                clean_img = remove_outer_white_bg(img)
+                buf = io.BytesIO()
+                clean_img.save(buf, format="PNG")
+                b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+                return f"data:image/png;base64,{b64}", os.path.relpath(path, BASE_DIR)
+    return None, "built-in transparent SVG"
+
+
+logo_uri, logo_status = load_logo_data_uri()
+
+BUILTIN_ORANGE_LOGO_SVG = """
+<svg viewBox="0 0 120 120" width="60" height="60" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="orangeBody" cx="45%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#ffb13b"/>
+      <stop offset="65%" stop-color="#ff7a1a"/>
+      <stop offset="100%" stop-color="#e8580c"/>
+    </radialGradient>
+    <linearGradient id="leafGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2fe387"/>
+      <stop offset="100%" stop-color="#139c57"/>
+    </linearGradient>
+  </defs>
+  <!-- Leaves -->
+  <path d="M58 24 C45 14, 46 3, 55 5 C63 7, 65 17, 61 24 Z" fill="url(#leafGrad)"/>
+  <path d="M58 24 C63 14, 73 10, 77 16 C81 22, 72 27, 60 25 Z" fill="#17b968"/>
+  <!-- Orange Body -->
+  <circle cx="60" cy="67" r="45" fill="url(#orangeBody)"/>
+  <!-- Smile -->
+  <path d="M27 72 Q60 107 93 72 Q60 85 27 72 Z" fill="#59221d"/>
+  <path d="M31 73 Q60 88 89 73 Q60 82 31 73 Z" fill="#fff6f2"/>
+  <ellipse cx="60" cy="91" rx="16" ry="7" fill="#d95772"/>
+  <!-- Glasses Bridge -->
+  <path d="M46 43 Q60 36 74 43" fill="none" stroke="#2e231e" stroke-width="6" stroke-linecap="round"/>
+  <!-- Left Eye -->
+  <circle cx="34" cy="54" r="20" fill="#fffaf0" stroke="#2e231e" stroke-width="6.5"/>
+  <ellipse cx="37" cy="53" rx="6.5" ry="9" fill="#231c1a"/>
+  <circle cx="40" cy="48" r="2.6" fill="#ffffff"/>
+  <path d="M18 59 Q34 53 50 59 A17 17 0 0 1 18 59 Z" fill="#ff7326"/>
+  <!-- Right Eye -->
+  <circle cx="86" cy="54" r="20" fill="#fffaf0" stroke="#2e231e" stroke-width="6.5"/>
+  <ellipse cx="83" cy="53" rx="6.5" ry="9" fill="#231c1a"/>
+  <circle cx="86" cy="48" r="2.6" fill="#ffffff"/>
+  <path d="M70 59 Q86 53 102 59 A17 17 0 0 1 70 59 Z" fill="#ff7326"/>
+</svg>
+"""
+
+
+@st.cache_data
+def load_background_png_uri() -> tuple[str | None, str]:
+    candidates = [
+        os.path.join(BASE_DIR, "background.png"),
+        os.path.join(BASE_DIR, "Background.png"),
+        os.path.join(BASE_DIR, "background.jpg"),
+        os.path.join(BASE_DIR, "background.jpeg"),
+        os.path.join(BASE_DIR, "background.webp"),
+        os.path.join(BASE_DIR, "assets", "bg.png"),
+        os.path.join(BASE_DIR, "assets", "bg.jpg"),
+    ]
+    for path in candidates:
+        if os.path.exists(path) and os.path.isfile(path):
+            ext = os.path.splitext(path)[1].lower()
+            if ext in (".jpg", ".jpeg"):
+                mime = "image/jpeg"
+            elif ext == ".webp":
+                mime = "image/webp"
+            else:
+                mime = "image/png"
+            with open(path, "rb") as f:
+                raw = f.read()
+            if len(raw) > 100 and not raw.lstrip().startswith((b"<", b"import ", b"from ")):
+                encoded = base64.b64encode(raw).decode("ascii")
+                rel_name = os.path.relpath(path, BASE_DIR)
+                return f"data:{mime};base64,{encoded}", f"BG: {rel_name} ({len(raw) // 1024} KB)"
+    return None, "BG: fallback (file not found)"
+
+
+bg_uri, bg_status = load_background_png_uri()
+
+if bg_uri:
+    backdrop_css_bg = (
+        f'linear-gradient(90deg, rgba(6, 9, 20, .07) 0%, rgba(8, 11, 24, .02) 50%, rgba(6, 9, 20, .00) 100%), '
+        f'url("{bg_uri}") center center / cover no-repeat'
+    )
+else:
+    # Anatomical human-heart illustration by Patrick J. Lynch, CC BY 2.5.
+    backdrop_css_bg = (
+        'linear-gradient(90deg, rgba(6, 9, 20, .24) 0%, rgba(8, 11, 24, .08) 50%, rgba(6, 9, 20, .02) 100%), '
+        'url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg") 72% 38% / cover no-repeat'
+    )
+
+if logo_uri:
+    top_right_logo_html = (
+        f'<div class="orange-top-logo" aria-label="Orange Data Mining Logo">'
+        f'<img src="{logo_uri}" alt="Orange Data Mining Logo" />'
+        f"</div>"
+    )
+else:
+    top_right_logo_html = (
+        f'<div class="orange-top-logo" aria-label="Orange Data Mining Logo">'
+        f"{BUILTIN_ORANGE_LOGO_SVG}"
+        f"</div>"
+    )
+
+# ------------------------------ Liquid Glass Styling ------------------------------
 st.markdown(
-    """
+    f"""
     <style>
     @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 
-    :root {
-        --bg: #080d18;
-        --panel: rgba(17, 26, 44, .82);
-        --panel-2: #111c30;
-        --line: rgba(148, 163, 184, .16);
-        --muted: #91a0b8;
-        --text: #edf3ff;
-        --accent: #ff5576;
-        --accent-2: #ff8b6a;
-        --cyan: #5ed7e8;
-    }
-    html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
-    .stApp {
-        background:
-          radial-gradient(circle at 88% 0%, rgba(255, 70, 112, .13), transparent 28%),
-          radial-gradient(circle at 0% 45%, rgba(50, 143, 190, .10), transparent 30%),
-          var(--bg);
+    :root {{
+        --bg: #060913;
+        --glass-border: rgba(255, 255, 255, .28);
+        --glass-rim: rgba(255, 255, 255, .46);
+        --glass-refract-tl: rgba(255, 255, 255, .22);
+        --glass-refract-tr: rgba(255, 255, 255, .12);
+        --glass-refract-br: rgba(255, 255, 255, .15);
+        --text: #f8f9ff;
+        --muted: #e6e9f7;
+        --accent: #ff6b8b;
+    }}
+
+    html, body, [class*="css"] {{
+        font-family: 'DM Sans', sans-serif;
+    }}
+
+    .heartiq-fixed-bg {{
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 0;
+        pointer-events: none;
+        background-color: var(--bg);
+        background: {backdrop_css_bg};
+    }}
+
+    .stApp {{
         color: var(--text);
-    }
-    [data-testid="stHeader"] { background: transparent; }
-    [data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #0d1628 0%, #0a1120 100%);
-        border-right: 1px solid var(--line);
-    }
-    [data-testid="stSidebar"] > div { padding-top: 1.4rem; }
-    .block-container { max-width: 1380px; padding-top: 2rem; padding-bottom: 4rem; }
-    h1, h2, h3 { font-family: 'Space Grotesk', sans-serif !important; color: #f5f7ff; }
-    p, label, span { color: inherit; }
-    .brand {
+        background: transparent !important;
+    }}
+
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"],
+    .main {{
+        background: transparent !important;
+        position: relative;
+        z-index: 1;
+    }}
+
+    [data-testid="stHeader"] {{
+        background: transparent !important;
+    }}
+
+    /* Top-Right Transparent Logo */
+    .orange-top-logo {{
+        position: fixed;
+        top: 3.4rem;
+        right: 1.45rem;
+        z-index: 999;
+        pointer-events: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .45));
+    }}
+    .orange-top-logo img,
+    .orange-top-logo svg {{
+        width: 60px;
+        height: 60px;
+        object-fit: contain;
+        background: transparent !important;
+    }}
+
+    /* High-Transparency Liquid Glass Sidebar with Refraction */
+    [data-testid="stSidebar"] {{
+        background:
+            radial-gradient(circle at 6% 4%, var(--glass-refract-tl), transparent 44%),
+            radial-gradient(circle at 94% 22%, var(--glass-refract-tr), transparent 40%),
+            radial-gradient(circle at 92% 95%, var(--glass-refract-br), transparent 46%),
+            linear-gradient(165deg, rgba(255, 255, 255, .02), rgba(10, 13, 24, .05)) !important;
+        border: 1px solid var(--glass-border);
+        border-radius: 0 28px 28px 0;
+        margin: .6rem 0;
+        box-shadow:
+            18px 0 54px rgba(0, 0, 0, .14),
+            inset 0 1.5px 0 var(--glass-rim),
+            inset -1.5px 0 12px rgba(255, 255, 255, .12),
+            inset 12px 12px 26px rgba(255, 255, 255, .05),
+            inset -10px -10px 24px rgba(255, 255, 255, .04);
+        backdrop-filter: blur(7px) saturate(145%) contrast(103%);
+        -webkit-backdrop-filter: blur(7px) saturate(145%) contrast(103%);
+    }}
+    [data-testid="stSidebar"] > div {{
+        padding-top: 1.35rem;
+    }}
+    [data-testid="stSidebar"] .brand {{
         font-family: 'Space Grotesk', sans-serif;
-        font-size: 1.45rem; font-weight: 700; letter-spacing: -.04em;
-        color: #fff; margin-bottom: .15rem;
-    }
-    .brand span { color: var(--accent); }
-    .side-caption { color: var(--muted); font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; }
-    .eyebrow {
-        color: #ff91a6; font-size: .72rem; font-weight: 700;
-        letter-spacing: .17em; text-transform: uppercase; margin-bottom: .45rem;
-    }
-    .hero {
-        border: 1px solid rgba(255, 105, 137, .25);
-        background: linear-gradient(115deg, rgba(108, 29, 59, .42), rgba(17, 29, 49, .88) 58%, rgba(18, 48, 64, .55));
-        border-radius: 24px; padding: 2rem 2.2rem; margin-bottom: 1.2rem;
-        box-shadow: 0 22px 65px rgba(0,0,0,.24);
-        position: relative; overflow: hidden;
-    }
-    .hero:after {
-        content: "♥"; position: absolute; right: 4%; top: -35px;
-        font-size: 190px; color: rgba(255,255,255,.035); transform: rotate(-12deg);
-    }
-    .hero h1 { font-size: clamp(2rem, 4vw, 3.1rem); margin: 0 0 .45rem 0; }
-    .hero p { color: #c3cee0; max-width: 720px; margin: 0; line-height: 1.65; }
-    .pill {
-        display: inline-block; border: 1px solid rgba(255,130,155,.38);
-        background: rgba(255,85,118,.12); color: #ff9caf;
-        border-radius: 999px; padding: .32rem .72rem; font-size: .7rem;
-        font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
-        margin-bottom: .8rem;
-    }
-    .panel {
-        background: var(--panel); border: 1px solid var(--line);
-        border-radius: 18px; padding: 1.2rem 1.3rem;
-        box-shadow: 0 12px 35px rgba(0,0,0,.16); margin-bottom: 1rem;
-    }
-    .panel-title { color: #f4f7ff; font-weight: 700; font-size: 1rem; margin-bottom: .2rem; }
-    .panel-sub { color: var(--muted); font-size: .82rem; margin-bottom: .9rem; }
-    .stat {
-        background: linear-gradient(145deg, rgba(22,35,57,.96), rgba(13,23,40,.96));
-        border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.1rem;
+        font-size: 1.65rem;
+        font-weight: 700;
+        letter-spacing: -.03em;
+        color: #fff;
+        margin: 0 0 .15rem 0;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        gap: .45rem;
+        line-height: 1.15;
+        text-shadow: 0 2px 16px rgba(0, 0, 0, .75);
+    }}
+    [data-testid="stSidebar"] .brand span {{
+        color: var(--accent);
+    }}
+    [data-testid="stSidebar"] .side-caption {{
+        color: var(--muted);
+        font-size: .8rem;
+        margin: 0 0 .5rem 0;
+        padding: 0;
+        line-height: 1.4;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .75);
+    }}
+    [data-testid="stSidebar"] [data-testid="stRadio"] > label {{
+        color: var(--muted) !important;
+        font-weight: 700;
+        letter-spacing: .12em;
+        font-size: .7rem;
+        margin-bottom: .35rem !important;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .75);
+    }}
+    [data-testid="stSidebar"] [role="radiogroup"] {{
+        gap: .35rem;
+    }}
+    [data-testid="stSidebar"] [role="radiogroup"] label {{
+        display: flex;
+        align-items: center;
+        background:
+            radial-gradient(circle at 4% 8%, rgba(255, 255, 255, .16), transparent 62%),
+            radial-gradient(circle at 96% 92%, rgba(255, 255, 255, .09), transparent 62%),
+            rgba(255, 255, 255, .005);
+        border: 1px solid rgba(255, 255, 255, .22);
+        border-radius: 18px;
+        padding: .68rem .9rem;
+        margin: 0;
+        box-shadow:
+            inset 0 1.5px 0 rgba(255, 255, 255, .28),
+            inset 0 -1px 6px rgba(255, 255, 255, .08);
+        backdrop-filter: blur(6px) saturate(145%);
+        -webkit-backdrop-filter: blur(6px) saturate(145%);
+        transition: all .18s ease;
+    }}
+    [data-testid="stSidebar"] [role="radiogroup"] label:hover {{
+        background:
+            radial-gradient(circle at 6% 10%, rgba(255, 255, 255, .24), transparent 66%),
+            radial-gradient(circle at 94% 90%, rgba(255, 255, 255, .14), transparent 66%),
+            rgba(255, 255, 255, .02);
+        border-color: rgba(255, 255, 255, .38);
+    }}
+    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
+        background:
+            radial-gradient(circle at 8% 10%, rgba(255, 255, 255, .28), transparent 62%),
+            radial-gradient(circle at 92% 90%, rgba(255, 255, 255, .14), transparent 62%),
+            rgba(255, 255, 255, .08);
+        border-color: rgba(255, 255, 255, .52);
+        box-shadow:
+            0 8px 24px rgba(0, 0, 0, .15),
+            inset 0 1.5px 0 rgba(255, 255, 255, .44),
+            inset 0 -1px 8px rgba(255, 255, 255, .14);
+    }}
+
+    .block-container {{
+        max-width: 1580px;
+        padding-top: .85rem;
+        padding-bottom: 2.5rem;
+    }}
+
+    h1, h2, h3 {{
+        font-family: 'Space Grotesk', sans-serif !important;
+        color: #f8f9ff;
+        margin-top: 0;
+        line-height: 1.15;
+        text-shadow: 0 2px 18px rgba(0, 0, 0, .75);
+    }}
+
+    .eyebrow {{
+        color: #ff9cb2;
+        font-size: .72rem;
+        font-weight: 700;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+        margin: 0 0 .35rem 0;
+        line-height: 1.3;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .75);
+    }}
+
+    /* High-Transparency Liquid Glass Hero Banner with Corner Refraction */
+    .hero-layout {{
+        min-height: 295px;
+        margin: 0 0 1.05rem;
+        padding: 2.1rem 2.4rem;
+        border: 1px solid var(--glass-border);
+        border-radius: 28px;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        background:
+            radial-gradient(circle at 2% 4%, var(--glass-refract-tl), transparent 42%),
+            radial-gradient(circle at 98% 6%, var(--glass-refract-tr), transparent 40%),
+            radial-gradient(circle at 96% 96%, var(--glass-refract-br), transparent 44%),
+            linear-gradient(105deg, rgba(255, 255, 255, .02), rgba(255, 255, 255, .003));
+        box-shadow:
+            0 20px 60px rgba(0, 0, 0, .12),
+            inset 0 1.5px 0 var(--glass-rim),
+            inset 0 -1px 0 rgba(255, 255, 255, .18),
+            inset 14px 14px 28px rgba(255, 255, 255, .05),
+            inset -14px -14px 28px rgba(255, 255, 255, .04);
+        backdrop-filter: blur(3.5px) saturate(145%);
+        -webkit-backdrop-filter: blur(3.5px) saturate(145%);
+    }}
+    .hero-copy {{
+        max-width: 52%;
+        position: relative;
+        z-index: 1;
+        text-align: left;
+    }}
+    .hero-kicker {{
+        color: #f4f6ff;
+        font-size: .72rem;
+        letter-spacing: .16em;
+        font-weight: 700;
+        text-transform: uppercase;
+        margin: 0;
+        line-height: 1.3;
+        text-shadow: 0 2px 14px rgba(0, 0, 0, .78);
+    }}
+    .hero-layout h1 {{
+        font-size: clamp(2.55rem, 4.9vw, 3.9rem);
+        line-height: 1.04;
+        letter-spacing: -.04em;
+        margin: .55rem 0 .65rem;
+        text-align: left;
+        text-shadow: 0 4px 30px rgba(0, 0, 0, .78);
+    }}
+    .hero-layout h1 span {{
+        color: #ff7e9c;
+    }}
+    .hero-layout p {{
+        color: #f8f9ff;
+        font-size: 1.05rem;
+        line-height: 1.48;
+        margin: 0 0 .45rem;
+        text-align: left;
+        text-shadow: 0 2px 20px rgba(0, 0, 0, .78);
+    }}
+    .hero-note {{
+        display: inline-block;
+        margin-top: .65rem;
+        padding: .56rem 1.2rem;
+        border: 1px solid rgba(255, 255, 255, .38);
+        border-radius: 999px;
+        color: #fff;
+        background:
+            radial-gradient(circle at 10% 15%, rgba(255, 255, 255, .24), transparent 62%),
+            radial-gradient(circle at 90% 85%, rgba(255, 255, 255, .12), transparent 62%),
+            rgba(255, 255, 255, .005);
+        box-shadow:
+            inset 0 1.5px 0 rgba(255, 255, 255, .36),
+            inset 0 -1px 6px rgba(255, 255, 255, .12);
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+        font-size: .7rem;
+        font-weight: 600;
+        letter-spacing: .10em;
+        line-height: 1.2;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .75);
+    }}
+
+    /* High-Transparency Liquid Glass Form Container */
+    div[data-testid="stForm"] {{
+        padding: 1.35rem 1.45rem 1.15rem;
+        border-radius: 28px !important;
+        background:
+            radial-gradient(circle at 2% 2%, var(--glass-refract-tl), transparent 44%),
+            radial-gradient(circle at 98% 4%, var(--glass-refract-tr), transparent 40%),
+            radial-gradient(circle at 98% 98%, var(--glass-refract-br), transparent 44%),
+            linear-gradient(145deg, rgba(255, 255, 255, .015), rgba(10, 13, 24, .035)) !important;
+        border: 1px solid var(--glass-border) !important;
+        box-shadow:
+            0 20px 52px rgba(0, 0, 0, .12),
+            inset 0 1.5px 0 var(--glass-rim),
+            inset 0 -1px 0 rgba(255, 255, 255, .16),
+            inset 12px 12px 24px rgba(255, 255, 255, .045),
+            inset -12px -12px 24px rgba(255, 255, 255, .035) !important;
+        backdrop-filter: blur(6px) saturate(145%) !important;
+        -webkit-backdrop-filter: blur(6px) saturate(145%) !important;
+    }}
+
+    .form-card-header {{
+        display: flex;
+        align-items: center;
+        gap: .85rem;
+        margin: 0 0 1.05rem 0;
+        padding-bottom: .78rem;
+        border-bottom: 1px solid rgba(255, 255, 255, .16);
+    }}
+    .form-card-icon {{
+        width: 42px;
+        height: 42px;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        background:
+            radial-gradient(circle at 15% 15%, rgba(255, 255, 255, .26), transparent 68%),
+            radial-gradient(circle at 85% 85%, rgba(255, 255, 255, .12), transparent 68%),
+            rgba(255, 255, 255, .005);
+        border: 1px solid rgba(255, 255, 255, .32);
+        box-shadow:
+            inset 0 1.5px 0 rgba(255, 255, 255, .36),
+            inset 0 -1px 6px rgba(255, 255, 255, .10);
+        color: #f8f9ff;
+    }}
+    .form-card-title {{
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 1.22rem;
+        font-weight: 700;
+        color: #fff;
+        margin: 0;
+        line-height: 1.2;
+        text-align: left;
+        text-shadow: 0 2px 16px rgba(0, 0, 0, .75);
+    }}
+    .form-card-sub {{
+        font-size: .8rem;
+        color: var(--muted);
+        margin: .15rem 0 0 0;
+        line-height: 1.35;
+        text-align: left;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .75);
+    }}
+
+    /* Aligned Field Labels with Inline Icons */
+    .field-label {{
+        display: flex;
+        align-items: center;
+        gap: .45rem;
+        font-size: .82rem;
+        font-weight: 600;
+        color: #f8f9ff;
+        margin: .45rem 0 .32rem 0;
+        padding: 0;
+        line-height: 1.3;
+        text-align: left;
+        text-shadow: 0 1px 14px rgba(0, 0, 0, .78);
+    }}
+    .field-label svg {{
+        width: 14px;
+        height: 14px;
+        color: #d8dff2;
+        flex-shrink: 0;
+    }}
+
+    /* Entry Boxes Restored to Previous Darker Glass Tone */
+    div[data-testid="stNumberInput"] > div,
+    div[data-testid="stNumberInput"] > div > div,
+    div[data-testid="stTextInput"] > div,
+    div[data-testid="stTextInput"] > div > div,
+    div[data-testid="stSelectbox"] > div,
+    div[data-testid="stSelectbox"] > div > div,
+    div[data-baseweb="input"],
+    div[data-baseweb="base-input"],
+    div[data-baseweb="select"] > div {{
+        background:
+            radial-gradient(circle at 8% 12%, rgba(255, 255, 255, .11), transparent 60%),
+            rgba(14, 18, 34, .18) !important;
+        border: 1px solid rgba(255, 255, 255, .20) !important;
+        border-radius: 18px !important;
+        box-shadow:
+            0 6px 20px rgba(0, 0, 0, .12),
+            inset 0 1px 0 rgba(255, 255, 255, .24),
+            inset 6px 6px 14px rgba(255, 255, 255, .02) !important;
+        backdrop-filter: blur(8px) saturate(145%) !important;
+        -webkit-backdrop-filter: blur(8px) saturate(145%) !important;
+    }}
+    div[data-testid="stNumberInput"] input,
+    div[data-testid="stTextInput"] input,
+    div[data-baseweb="input"] input,
+    div[data-baseweb="select"] input,
+    div[data-baseweb="select"] span,
+    div[data-baseweb="select"] div {{
+        background: transparent !important;
+        background-color: transparent !important;
+        color: #f8f9ff !important;
+        min-height: 2.45rem;
+        line-height: 1.35;
+        text-align: left;
+        border: none !important;
+        box-shadow: none !important;
+        text-shadow: 0 1px 10px rgba(0, 0, 0, .68);
+    }}
+    div[data-testid="stNumberInput"] input::placeholder,
+    div[data-testid="stTextInput"] input::placeholder {{
+        color: rgba(235, 239, 252, .72) !important;
+        opacity: 1 !important;
+    }}
+    div[data-testid="stSelectbox"] svg,
+    div[data-testid="stNumberInput"] button {{
+        background: transparent !important;
+        color: #f8f9ff !important;
+        border: none !important;
+    }}
+    div[data-testid="stNumberInput"] > div > div:focus-within,
+    div[data-testid="stTextInput"] > div > div:focus-within,
+    div[data-testid="stSelectbox"] > div > div:focus-within,
+    div[data-baseweb="input"]:focus-within,
+    div[data-baseweb="select"] > div:focus-within {{
+        border-color: rgba(255, 134, 164, .65) !important;
+        box-shadow:
+            0 0 0 2px rgba(255, 107, 139, .18),
+            inset 0 1px 0 rgba(255, 255, 255, .30) !important;
+    }}
+    ul[data-baseweb="menu"],
+    div[data-baseweb="popover"] > div {{
+        background: rgba(14, 18, 34, .82) !important;
+        border: 1px solid rgba(255, 255, 255, .22) !important;
+        border-radius: 18px !important;
+        backdrop-filter: blur(12px) saturate(145%) !important;
+        -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+    }}
+    li[role="option"] {{
+        background: transparent !important;
+        color: #f8f9ff !important;
+    }}
+    li[role="option"]:hover,
+    li[aria-selected="true"] {{
+        background: rgba(255, 107, 139, .24) !important;
+    }}
+
+    /* High-Transparency Liquid Glass Right Column Cards with Corner Refraction */
+    .side-glass-card {{
+        border: 1px solid var(--glass-border);
+        border-radius: 26px;
+        padding: 1.15rem 1.25rem;
+        margin: 0 0 .9rem;
+        text-align: left;
+        background:
+            radial-gradient(circle at 4% 4%, var(--glass-refract-tl), transparent 46%),
+            radial-gradient(circle at 96% 96%, var(--glass-refract-br), transparent 46%),
+            linear-gradient(145deg, rgba(255, 255, 255, .015), rgba(10, 13, 24, .035));
+        box-shadow:
+            0 18px 44px rgba(0, 0, 0, .12),
+            inset 0 1.5px 0 var(--glass-rim),
+            inset 0 -1px 0 rgba(255, 255, 255, .16),
+            inset 10px 10px 20px rgba(255, 255, 255, .04),
+            inset -10px -10px 20px rgba(255, 255, 255, .03);
+        backdrop-filter: blur(6px) saturate(145%);
+        -webkit-backdrop-filter: blur(6px) saturate(145%);
+    }}
+    .side-card-title {{
+        color: #fff;
+        font-family: 'Space Grotesk', sans-serif;
+        font-weight: 700;
+        font-size: 1rem;
+        margin: 0 0 .55rem 0;
+        padding: 0;
+        line-height: 1.3;
+        display: flex;
+        align-items: center;
+        gap: .45rem;
+        text-align: left;
+        text-shadow: 0 2px 14px rgba(0, 0, 0, .76);
+    }}
+    .side-glass-card p {{
+        color: #f6f8ff;
+        font-size: .83rem;
+        line-height: 1.55;
+        margin: 0;
+        padding: 0;
+        text-align: left;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .76);
+    }}
+    .side-card-foot {{
+        color: var(--muted);
+        font-size: .74rem;
+        margin: .75rem 0 0 0;
+        padding-top: .55rem;
+        line-height: 1.35;
+        text-align: left;
+        border-top: 1px solid rgba(255, 255, 255, .16);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
+    }}
+    .side-glass-card ul {{
+        list-style-position: outside;
+        padding-left: 1.1rem;
+        margin: .25rem 0 0 0;
+        color: #f8f9ff;
+        font-size: .82rem;
+        line-height: 1.75;
+        text-align: left;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .76);
+    }}
+    .side-glass-card li {{
+        margin: 0;
+        padding: 0;
+    }}
+    .side-glass-card li::marker {{
+        color: #ffffff;
+    }}
+    .side-glass-card.warning {{
+        border-color: rgba(255, 255, 255, .34);
+    }}
+
+    /* High-Transparency Liquid Glass Panels, Stats, Metrics & Expanders */
+    .panel, .stat, div[data-testid="stMetric"], div[data-testid="stExpander"] {{
+        border-radius: 26px !important;
+        background:
+            radial-gradient(circle at 4% 4%, var(--glass-refract-tl), transparent 46%),
+            radial-gradient(circle at 96% 96%, var(--glass-refract-br), transparent 46%),
+            linear-gradient(145deg, rgba(255, 255, 255, .015), rgba(10, 13, 24, .035)) !important;
+        border: 1px solid var(--glass-border) !important;
+        box-shadow:
+            0 16px 42px rgba(0, 0, 0, .12),
+            inset 0 1.5px 0 var(--glass-rim),
+            inset 0 -1px 0 rgba(255, 255, 255, .16),
+            inset 10px 10px 20px rgba(255, 255, 255, .04),
+            inset -10px -10px 20px rgba(255, 255, 255, .03) !important;
+        backdrop-filter: blur(6px) saturate(145%) !important;
+        -webkit-backdrop-filter: blur(6px) saturate(145%) !important;
+    }}
+    .panel {{
+        border-radius: 26px;
+        padding: 1.2rem 1.35rem;
+        margin: 0 0 1rem 0;
+        text-align: left;
+    }}
+    .panel-title {{
+        color: #f8f9ff;
+        font-weight: 700;
+        font-size: 1rem;
+        margin: 0 0 .2rem 0;
+        padding: 0;
+        line-height: 1.3;
+        text-align: left;
+        text-shadow: 0 1px 14px rgba(0, 0, 0, .76);
+    }}
+    .panel-sub {{
+        color: var(--muted) !important;
+        font-size: .83rem;
+        margin: 0 0 .8rem 0;
+        padding: 0;
+        line-height: 1.45;
+        text-align: left;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
+    }}
+    .stat {{
+        border-radius: 24px !important;
+        padding: 1rem 1.15rem;
         min-height: 108px;
-    }
-    .stat-label { color: #91a0b8; font-size: .76rem; text-transform: uppercase; letter-spacing: .1em; }
-    .stat-value { color: #fff; font-family: 'Space Grotesk'; font-size: 1.8rem; font-weight: 700; margin-top: .25rem; }
-    .stat-note { color: #9eacc1; font-size: .75rem; margin-top: .1rem; }
-    .section-kicker {
-        color: #ff829b; font-size: .73rem; font-weight: 700;
-        letter-spacing: .14em; text-transform: uppercase; margin: .4rem 0 .8rem;
-    }
-    .disclaimer {
-        border: 1px solid rgba(94,215,232,.2); border-left: 3px solid var(--cyan);
-        border-radius: 12px; background: rgba(20,55,69,.28);
-        color: #b9c9d8; padding: .85rem 1rem; font-size: .82rem; line-height: 1.5;
+        text-align: left;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }}
+    .stat-label {{
+        color: var(--muted) !important;
+        font-size: .74rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .1em;
+        margin: 0;
+        padding: 0;
+        line-height: 1.3;
+        text-align: left;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
+    }}
+    .stat-value {{
+        color: #fff;
+        font-family: 'Space Grotesk';
+        font-size: 1.85rem;
+        font-weight: 700;
+        margin: .22rem 0 0 0;
+        padding: 0;
+        line-height: 1.15;
+        text-align: left;
+        text-shadow: 0 2px 16px rgba(0, 0, 0, .76);
+    }}
+    .stat-note {{
+        color: var(--muted) !important;
+        font-size: .76rem;
+        margin: .18rem 0 0 0;
+        padding: 0;
+        line-height: 1.35;
+        text-align: left;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
+    }}
+
+    div[data-testid="stMetric"] {{
+        padding: .85rem 1.05rem !important;
+    }}
+    div[data-testid="stMetric"] label,
+    div[data-testid="stMetric"] [data-testid="stMetricValue"] {{
+        text-align: left !important;
+    }}
+
+    .disclaimer {{
+        border: 1px solid var(--glass-border);
+        border-left: 3px solid rgba(255, 255, 255, .65);
+        border-radius: 22px;
+        background:
+            radial-gradient(circle at 4% 12%, rgba(255, 255, 255, .16), transparent 58%),
+            radial-gradient(circle at 96% 88%, rgba(255, 255, 255, .10), transparent 58%),
+            rgba(255, 255, 255, .005);
+        color: #f8f9ff;
+        padding: .85rem 1.05rem;
+        font-size: .83rem;
+        line-height: 1.5;
         margin: .8rem 0 1.2rem;
-    }
-    div[data-testid="stNumberInput"] input, div[data-testid="stSelectbox"] > div > div {
-        background: #0c1729 !important; color: #edf3ff !important;
-        border: 1px solid rgba(148,163,184,.24) !important; border-radius: 11px !important;
-    }
-    div[data-testid="stNumberInput"] input:focus, div[data-testid="stSelectbox"] > div > div:focus-within {
-        border-color: #ff718d !important; box-shadow: 0 0 0 2px rgba(255,85,118,.15) !important;
-    }
-    div.stButton > button, div[data-testid="stFormSubmitButton"] button {
-        border-radius: 12px; border: 1px solid rgba(255,180,193,.3);
-        background: linear-gradient(100deg, #f04468, #c52d59);
-        color: white; font-weight: 700; padding: .68rem 1.1rem;
-        box-shadow: 0 8px 24px rgba(225,29,72,.22); transition: .18s ease;
-    }
-    div.stButton > button:hover, div[data-testid="stFormSubmitButton"] button:hover {
-        transform: translateY(-2px); border-color: #ff9caf; color: white;
-        box-shadow: 0 12px 28px rgba(225,29,72,.32);
-    }
-    div[data-testid="stMetric"] {
-        background: #101b2e; border: 1px solid var(--line);
-        padding: .9rem 1rem; border-radius: 14px;
-    }
-    [data-testid="stProgressBar"] > div > div { background: linear-gradient(90deg, #f04468, #ff9b72); }
-    .gauge-wrap { display:flex; align-items:center; justify-content:center; padding:1.2rem 0 .4rem; }
-    .gauge {
-        width: 205px; height: 205px; border-radius: 50%;
-        display:flex; align-items:center; justify-content:center;
-        background: conic-gradient(#ff6381 var(--pct), #24334b 0);
-        position:relative; box-shadow: 0 0 40px rgba(255,85,118,.12);
-    }
-    .gauge:before { content:""; position:absolute; inset:13px; border-radius:50%; background:#0e192b; border:1px solid rgba(148,163,184,.16); }
-    .gauge-inner { position:relative; text-align:center; }
-    .gauge-number { color:#fff; font-family:'Space Grotesk'; font-size:2.35rem; font-weight:700; line-height:1.1; }
-    .gauge-caption { color:#9eacc1; font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; margin-top:.35rem; }
-    .small-muted { color:#91a0b8; font-size:.78rem; }
-    footer { visibility: hidden; }
+        text-align: left;
+        box-shadow:
+            inset 0 1.5px 0 rgba(255, 255, 255, .30),
+            inset 0 -1px 6px rgba(255, 255, 255, .10);
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
+    }}
+
+    /* Translucent Liquid Glass Pill Buttons with Corner Refraction */
+    div.stButton > button,
+    div[data-testid="stFormSubmitButton"] button,
+    div[data-testid="stDownloadButton"] > button {{
+        min-height: 2.85rem;
+        border-radius: 999px !important;
+        border: 1px solid rgba(255, 255, 255, .44) !important;
+        background:
+            radial-gradient(circle at 12% 15%, rgba(255, 255, 255, .28), transparent 62%),
+            radial-gradient(circle at 88% 85%, rgba(255, 255, 255, .14), transparent 62%),
+            linear-gradient(100deg, rgba(255, 107, 139, .34), rgba(190, 68, 106, .30)) !important;
+        color: #fff !important;
+        font-weight: 700;
+        font-size: .9rem;
+        letter-spacing: .01em;
+        padding: .6rem 1.4rem;
+        box-shadow:
+            0 10px 28px rgba(0, 0, 0, .14),
+            inset 0 1.5px 0 rgba(255, 255, 255, .42),
+            inset 0 -1px 7px rgba(255, 255, 255, .14) !important;
+        backdrop-filter: blur(6px) saturate(145%) !important;
+        -webkit-backdrop-filter: blur(6px) saturate(145%) !important;
+        transition: transform .18s ease, filter .18s ease, box-shadow .18s ease;
+    }}
+    div.stButton > button:hover,
+    div[data-testid="stFormSubmitButton"] button:hover,
+    div[data-testid="stDownloadButton"] > button:hover {{
+        filter: brightness(1.08);
+        transform: translateY(-1px);
+        box-shadow:
+            0 12px 32px rgba(0, 0, 0, .20),
+            inset 0 1.5px 0 rgba(255, 255, 255, .50) !important;
+    }}
+
+    /* Compact Glass Buttons Inside Left Sidebar */
+    [data-testid="stSidebar"] div[data-testid="stDownloadButton"] > button,
+    [data-testid="stSidebar"] div.stButton > button {{
+        min-height: 2.35rem;
+        font-size: .8rem;
+        padding: .45rem .95rem;
+    }}
+
+    [data-testid="stProgressBar"] > div > div {{
+        background: linear-gradient(90deg, #ff6b8b, #ffa585);
+    }}
+
+    .gauge-wrap {{
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.1rem 0 .45rem;
+    }}
+    .gauge {{
+        width: 205px;
+        height: 205px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: conic-gradient(#ff6b8b var(--pct), rgba(255, 255, 255, .14) 0);
+        position: relative;
+        box-shadow: 0 0 36px rgba(0, 0, 0, .14);
+    }}
+    .gauge:before {{
+        content: "";
+        position: absolute;
+        inset: 13px;
+        border-radius: 50%;
+        background:
+            radial-gradient(circle at 18% 16%, rgba(255, 255, 255, .20), transparent 65%),
+            rgba(255, 255, 255, .01);
+        border: 1px solid rgba(255, 255, 255, .32);
+        box-shadow:
+            inset 0 1.5px 0 rgba(255, 255, 255, .34),
+            inset 0 -1px 8px rgba(255, 255, 255, .12);
+        backdrop-filter: blur(6px);
+    }}
+    .gauge-inner {{
+        position: relative;
+        text-align: center;
+    }}
+    .gauge-number {{
+        color: #fff;
+        font-family: 'Space Grotesk';
+        font-size: 2.35rem;
+        font-weight: 700;
+        line-height: 1.1;
+        text-shadow: 0 2px 16px rgba(0, 0, 0, .76);
+    }}
+    .gauge-caption {{
+        color: var(--muted);
+        font-size: .72rem;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+        margin-top: .32rem;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
+    }}
+
+    .small-muted {{
+        color: var(--muted) !important;
+        font-size: .78rem;
+        margin: .18rem 0;
+        padding: 0;
+        line-height: 1.4;
+        text-align: left;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
+    }}
+    .side-download-note {{
+        color: #f8f9ff !important;
+        font-size: .78rem;
+        line-height: 1.45;
+        margin: .2rem 0 .55rem 0;
+        padding: .65rem .75rem;
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, .22);
+        background:
+            radial-gradient(circle at 8% 12%, rgba(255, 255, 255, .16), transparent 60%),
+            rgba(255, 255, 255, .005);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26);
+        text-align: left;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .75);
+    }}
+    .inner-page-head {{
+        padding: .45rem 0 .9rem;
+        text-align: left;
+    }}
+
+    /* Translucent Refracting Alerts ("Orange model loaded", etc.) */
+    div[data-testid="stAlert"],
+    div[data-testid="stAlert"] > div {{
+        border-radius: 22px !important;
+        background:
+            radial-gradient(circle at 5% 12%, rgba(255, 255, 255, .18), transparent 56%),
+            radial-gradient(circle at 95% 88%, rgba(255, 255, 255, .10), transparent 56%),
+            rgba(255, 255, 255, .005) !important;
+        border: 1px solid rgba(255, 255, 255, .30) !important;
+        box-shadow:
+            0 10px 26px rgba(0, 0, 0, .10),
+            inset 0 1.5px 0 rgba(255, 255, 255, .34),
+            inset 0 -1px 7px rgba(255, 255, 255, .12) !important;
+        backdrop-filter: blur(6px) saturate(145%) !important;
+        -webkit-backdrop-filter: blur(6px) saturate(145%) !important;
+    }}
+    div[data-testid="stAlert"] p,
+    div[data-testid="stAlert"] span {{
+        color: #f8f9ff !important;
+        text-align: left !important;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
+    }}
+
+    button:focus-visible, input:focus-visible, select:focus-visible {{
+        outline: 2px solid #ffffff !important;
+        outline-offset: 2px !important;
+    }}
+
+    @media (max-width: 1050px) {{
+        .hero-copy {{ max-width: 65%; }}
+    }}
+    @media (max-width: 760px) {{
+        .hero-copy {{ max-width: 100%; }}
+        .hero-layout {{ padding: 1.4rem; min-height: 255px; }}
+        .block-container {{ padding-left: 1rem; padding-right: 1rem; }}
+        .orange-top-logo {{ top: 3.3rem; right: .85rem; }}
+        .orange-top-logo img, .orange-top-logo svg {{ width: 48px; height: 48px; }}
+    }}
+    @media (prefers-reduced-transparency: reduce) {{
+        .hero-layout, .panel, .stat, [data-testid="stSidebar"], div[data-testid="stForm"], div[data-testid="stExpander"], div[data-testid="stAlert"] {{
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            background: rgba(13, 19, 35, .96) !important;
+        }}
+    }}
+
+    footer {{ visibility: hidden; }}
     </style>
+    <div class="heartiq-fixed-bg"></div>
+    {top_right_logo_html}
     """,
     unsafe_allow_html=True,
 )
+
+# ------------------------------ Inline SVG Icons ------------------------------
+ICONS = {
+    "user": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.8-3.6 5-5.5 8-5.5s6.2 1.9 8 5.5"/></svg>',
+    "sex": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="14" r="5"/><path d="M14 10l6-6M15 4h5v5"/></svg>',
+    "heart": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9-9a5.2 5.2 0 0 1 9-4.5A5.2 5.2 0 0 1 21 12c-2 4.5-9 9-9 9z"/></svg>',
+    "pulse": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
+    "drop": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3z"/></svg>',
+    "sugar": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12h6M12 9v6"/></svg>',
+    "ecg": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M6 12h3l2-4 2 8 2-4h3"/></svg>',
+    "bolt": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>',
+    "trend": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>',
+    "vessels": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>',
+    "shield": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/></svg>',
+    "patient_header": '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 20c1.5-3.4 4.3-5 7-5s5.5 1.6 7 5"/><path d="M17 8h5M19.5 5.5v5"/></svg>',
+}
+
+
+def field_label(icon_key: str, text: str):
+    st.markdown(
+        f'<div class="field-label">{ICONS[icon_key]}<span>{text}</span></div>',
+        unsafe_allow_html=True,
+    )
+
 
 # ------------------------------ Model ------------------------------
 @st.cache_resource
@@ -178,6 +1054,9 @@ def format_scalar_label(val) -> str:
 
 
 def predict_heart_disease_prob(orange_model, values_map: dict):
+    if orange_model is None:
+        raise ValueError("Model is not loaded. Ensure heart_model.pkcls exists in the app directory.")
+
     domain = orange_model.domain
     normalized_lookup = {normalize_name(k): v for k, v in values_map.items()}
 
@@ -239,10 +1118,300 @@ def predict_heart_disease_prob(orange_model, values_map: dict):
     return probability, neg_probability, list(probs), pos_idx, row
 
 
+def build_summary_exports(result: dict) -> tuple[str, str, str]:
+    subject_label = result.get("user_name") or "Anonymous User"
+    prob = float(result["prob"])
+    neg_prob = float(result["neg_prob"])
+    p = min(max(prob, 1e-12), 1 - 1e-12)
+    logit = math.log(p / (1 - p))
+    generated_at = result.get("timestamp") or datetime.now().isoformat(timespec="seconds")
+    slug = re.sub(r"[^a-z0-9]+", "_", subject_label.lower()).strip("_") or "user"
+
+    payload = {
+        "app": "HeartIQ | Cardiovascular Risk Analytics",
+        "disclaimer": "Educational demonstration only. Not a clinical diagnosis or personal medical advice.",
+        "generated_at": generated_at,
+        "user_name": subject_label,
+        "probabilities": {
+            "target_class_1": round(prob, 6),
+            "target_class_1_percent": round(prob * 100, 2),
+            "non_target_class_0": round(neg_prob, 6),
+            "non_target_class_0_percent": round(neg_prob * 100, 2),
+        },
+        "logit": round(logit, 6),
+        "raw_probs": [round(float(x), 6) for x in result.get("raw_probs", [])],
+        "clinical_inputs": result.get("values", {}),
+        "mapped_orange_vector": result.get("mapped_row", []),
+    }
+    json_str = json.dumps(payload, indent=2)
+
+    lines = [
+        "============================================================",
+        "HeartIQ | Cardiovascular Risk Analytics — Prediction Summary",
+        "============================================================",
+        f"Generated At       : {generated_at}",
+        f"User Name          : {subject_label}",
+        f"Target Class (1)   : {prob * 100:.2f}%",
+        f"Non-Target Class(0): {neg_prob * 100:.2f}%",
+        f"Log-Odds (Logit)   : {logit:.5f}",
+        "",
+        "Submitted Clinical Inputs:",
+        "------------------------------------------------------------",
+    ]
+    for k, v in result.get("values", {}).items():
+        lines.append(f"  {k:<12}: {v}")
+    lines.extend([
+        "",
+        "Mapped Orange Vector:",
+        f"  {result.get('mapped_row', [])}",
+        "",
+        "Disclaimer: Educational demonstration only. Not a clinical diagnosis.",
+        "============================================================",
+    ])
+    txt_str = "\n".join(lines)
+    return txt_str, json_str, f"heartiq_summary_{slug}"
+
+
+def render_download_actions(result: dict, key_prefix: str):
+    txt_str, json_str, file_stem = build_summary_exports(result)
+    d1, d2 = st.columns(2, gap="small")
+    with d1:
+        st.download_button(
+            label="Download TXT Summary",
+            data=txt_str,
+            file_name=f"{file_stem}.txt",
+            mime="text/plain",
+            key=f"{key_prefix}_txt",
+            use_container_width=True,
+        )
+    with d2:
+        st.download_button(
+            label="Download JSON Summary",
+            data=json_str,
+            file_name=f"{file_stem}.json",
+            mime="application/json",
+            key=f"{key_prefix}_json",
+            use_container_width=True,
+        )
+
+
+def render_patient_assessment(model, form_key: str = "patient_profile_form", standalone: bool = False):
+    if standalone:
+        st.markdown('<div class="eyebrow">WORKSPACE / PATIENT ASSESSMENT</div>', unsafe_allow_html=True)
+        st.title("Patient profile")
+        st.markdown(
+            '<div class="panel-sub">Enter the patient name and 13 attributes expected by the trained model. Leave numeric fields blank to use example defaults.</div>',
+            unsafe_allow_html=True,
+        )
+
+    with st.form(form_key):
+        st.markdown(
+            f"""
+            <div class="form-card-header">
+              <div class="form-card-icon">{ICONS["patient_header"]}</div>
+              <div>
+                <div class="form-card-title">Patient Input</div>
+                <div class="form-card-sub">Enter the user name and patient clinical details below</div>
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        field_label("user", "User Name")
+        user_name = st.text_input(
+            "User Name",
+            value=st.session_state.get("user_name", ""),
+            placeholder="Enter user name... (e.g. Alex Morgan)",
+            label_visibility="collapsed",
+        )
+
+        col1, col2 = st.columns(2, gap="medium")
+
+        with col1:
+            field_label("user", "Age (Years)")
+            age = st.number_input("Age (Years)", 1, 120, None, 1, placeholder="Enter value... (e.g. 54)", label_visibility="collapsed")
+
+            field_label("heart", "Chest Pain Type (0-3)")
+            cp = st.selectbox(
+                "Chest Pain Type (0-3)",
+                [0, 1, 2, 3],
+                format_func=lambda x: {
+                    0: "0 — Typical angina",
+                    1: "1 — Atypical angina",
+                    2: "2 — Non-anginal pain",
+                    3: "3 — Asymptomatic",
+                }[x],
+                label_visibility="collapsed",
+            )
+
+            field_label("drop", "Serum Cholesterol")
+            chol = st.number_input("Serum Cholesterol", 80, 700, None, 1, placeholder="Enter value... (e.g. 240)", label_visibility="collapsed")
+
+            field_label("ecg", "Resting ECG (0-2)")
+            restecg = st.selectbox(
+                "Resting ECG (0-2)",
+                [0, 1, 2],
+                format_func=lambda x: {
+                    0: "0 — Normal",
+                    1: "1 — ST-T wave abnormality",
+                    2: "2 — Left ventricular hypertrophy",
+                }[x],
+                label_visibility="collapsed",
+            )
+
+            field_label("bolt", "Exercise Induced Angina")
+            exang = st.selectbox(
+                "Exercise Induced Angina",
+                [0, 1],
+                format_func=lambda x: "0 — No" if x == 0 else "1 — Yes",
+                label_visibility="collapsed",
+            )
+
+            field_label("trend", "Slope of Peak Exercise ST")
+            slope = st.selectbox(
+                "Slope of Peak Exercise ST",
+                [0, 1, 2],
+                format_func=lambda x: {
+                    0: "0 — Upsloping",
+                    1: "1 — Flat",
+                    2: "2 — Downsloping",
+                }[x],
+                label_visibility="collapsed",
+            )
+
+            field_label("shield", "Thalassemia (0-3)")
+            thal = st.selectbox(
+                "Thalassemia (0-3)",
+                [0, 1, 2, 3],
+                index=2,
+                format_func=lambda x: {
+                    0: "0 — Null / code 0",
+                    1: "1 — Fixed defect",
+                    2: "2 — Normal",
+                    3: "3 — Reversible defect",
+                }[x],
+                label_visibility="collapsed",
+            )
+
+        with col2:
+            field_label("sex", "Sex (0=F, 1=M)")
+            sex = st.selectbox(
+                "Sex (0=F, 1=M)",
+                [0, 1],
+                format_func=lambda x: "0 — Female" if x == 0 else "1 — Male",
+                label_visibility="collapsed",
+            )
+
+            field_label("pulse", "Resting Blood Pressure")
+            trestbps = st.number_input("Resting Blood Pressure", 50, 260, None, 1, placeholder="Enter value... (e.g. 130)", label_visibility="collapsed")
+
+            field_label("sugar", "Fasting Blood Sugar > 120")
+            fbs = st.selectbox(
+                "Fasting Blood Sugar > 120",
+                [0, 1],
+                format_func=lambda x: "0 — No (<= 120 mg/dl)" if x == 0 else "1 — Yes (> 120 mg/dl)",
+                label_visibility="collapsed",
+            )
+
+            field_label("heart", "Max Heart Rate")
+            thalach = st.number_input("Max Heart Rate", 40, 250, None, 1, placeholder="Enter value... (e.g. 150)", label_visibility="collapsed")
+
+            field_label("trend", "ST Depression (Oldpeak)")
+            oldpeak = st.number_input("ST Depression (Oldpeak)", 0.0, 10.0, None, 0.1, placeholder="Enter value... (e.g. 1.0)", label_visibility="collapsed")
+
+            field_label("vessels", "Major Vessels (0-3)")
+            ca = st.selectbox("Major Vessels (0-3)", [0, 1, 2, 3, 4], label_visibility="collapsed")
+
+        st.write("")
+        submitted = st.form_submit_button("Predict Risk", use_container_width=True)
+
+    if submitted:
+        clean_name = user_name.strip() if user_name and user_name.strip() else "Anonymous User"
+        st.session_state["user_name"] = clean_name
+        values = {
+            "age": float(age if age is not None else 54),
+            "sex": float(sex),
+            "cp": float(cp),
+            "trestbps": float(trestbps if trestbps is not None else 130),
+            "chol": float(chol if chol is not None else 240),
+            "fbs": float(fbs),
+            "restecg": float(restecg),
+            "thalach": float(thalach if thalach is not None else 150),
+            "exang": float(exang),
+            "oldpeak": float(oldpeak if oldpeak is not None else 1.0),
+            "slope": float(slope),
+            "ca": float(ca),
+            "thal": float(thal),
+        }
+        try:
+            prob, neg_prob, raw_probs, pos_idx, mapped_row = predict_heart_disease_prob(model, values)
+            st.session_state["last_prediction"] = {
+                "user_name": clean_name,
+                "timestamp": datetime.now().isoformat(timespec="seconds"),
+                "prob": prob,
+                "neg_prob": neg_prob,
+                "raw_probs": raw_probs,
+                "mapped_row": mapped_row,
+                "values": values,
+            }
+            st.success(f"Model inference completed for {clean_name}.")
+        except Exception as exc:
+            st.error(f"Prediction could not be completed: {exc}")
+
+    result = st.session_state.get("last_prediction")
+    if result:
+        pct = result["prob"] * 100
+        subject_label = result.get("user_name") or "Anonymous User"
+        st.markdown(f"### Latest model output — {subject_label}")
+        g1, g2 = st.columns([1, 1.35], gap="medium")
+        with g1:
+            st.markdown(
+                f'<div class="panel"><div class="panel-title">Target class probability</div>'
+                f'<div class="panel-sub">Profile: {subject_label}</div>'
+                f'<div class="gauge-wrap"><div class="gauge" style="--pct:{pct:.2f}%">'
+                f'<div class="gauge-inner"><div class="gauge-number">{pct:.1f}%</div>'
+                f'<div class="gauge-caption">Target class 1</div></div></div></div>'
+                f'<div class="small-muted" style="text-align:center">Statistical output from this trained model</div></div>',
+                unsafe_allow_html=True,
+            )
+        with g2:
+            st.markdown(
+                f'<div class="panel"><div class="panel-title">Probability comparison</div>'
+                f'<div class="panel-sub">Profile: {subject_label}</div>',
+                unsafe_allow_html=True,
+            )
+            st.metric("Target class (1)", f"{pct:.1f}%")
+            st.progress(min(max(result["prob"], 0.0), 1.0))
+            st.metric("Non-target class (0)", f'{result["neg_prob"] * 100:.1f}%')
+            st.progress(min(max(result["neg_prob"], 0.0), 1.0))
+            st.markdown("</div>", unsafe_allow_html=True)
+
+        render_download_actions(result, key_prefix=f"dl_{form_key}")
+        st.write("")
+        st.caption(
+            "These percentages describe the model's output classes; they should not be interpreted as a clinical diagnosis or personal medical risk."
+        )
+        with st.expander("Inspect mapped input vector and calculation"):
+            st.write(f"**User name:** `{subject_label}`")
+            st.write("**Mapped input vector (Orange feature order):**")
+            st.code(str(result["mapped_row"]))
+            p = min(max(result["prob"], 1e-12), 1 - 1e-12)
+            logit = math.log(p / (1 - p))
+            sigmoid = 1 / (1 + math.exp(-logit))
+            st.write(f"Log-odds / logit: `{logit:.5f}`")
+            st.write(f"Sigmoid check: `{sigmoid:.6f}`")
+
+
 # ------------------------------ Sidebar ------------------------------
 with st.sidebar:
-    st.markdown('<div class="brand">Heart<span>IQ</span></div>', unsafe_allow_html=True)
-    st.markdown('<div class="side-caption">Cardiovascular analytics</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="brand"><span>♡</span> Heart<span>IQ</span></div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown('<div class="side-caption">Cardiovascular Risk Analytics</div>', unsafe_allow_html=True)
+    if st.session_state.get("user_name"):
+        st.markdown(f'<div class="small-muted">Active user: <b>{st.session_state["user_name"]}</b></div>', unsafe_allow_html=True)
     st.write("")
     page = st.radio(
         "WORKSPACE",
@@ -252,197 +1421,186 @@ with st.sidebar:
     )
     st.write("")
     st.markdown("---")
+    st.markdown("**EXPORT SUMMARY**")
+    sidebar_result = st.session_state.get("last_prediction")
+    if sidebar_result:
+        side_user = sidebar_result.get("user_name") or "Anonymous User"
+        side_pct = float(sidebar_result["prob"]) * 100
+        st.markdown(
+            f'<div class="side-download-note">Download latest prediction summary for <b>{side_user}</b> '
+            f'(Target Class 1: <b>{side_pct:.1f}%</b>) as TXT or JSON.</div>',
+            unsafe_allow_html=True,
+        )
+        render_download_actions(sidebar_result, key_prefix="dl_sidebar")
+    else:
+        st.markdown(
+            '<div class="side-download-note">Run a prediction to enable TXT or JSON summary download here.</div>',
+            unsafe_allow_html=True,
+        )
+    st.write("")
+    st.markdown("---")
     st.markdown("**MODEL STATUS**")
     model = load_model(MODEL_PATH)
     if model is None:
         st.error("Model file not found")
     else:
         st.success("Orange model loaded")
+    st.markdown(f'<div class="small-muted">{bg_status}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="small-muted">Logo: {logo_status}</div>', unsafe_allow_html=True)
     st.markdown('<div class="small-muted">Logistic Regression · Orange Data Mining</div>', unsafe_allow_html=True)
     st.write("")
-    st.markdown('<div class="small-muted">Educational demonstration interface</div>', unsafe_allow_html=True)
+    st.markdown('<div class="small-muted">AI for a Healthier Tomorrow</div>', unsafe_allow_html=True)
 
 # ------------------------------ Header ------------------------------
-st.markdown(
-    """
-    <div class="hero">
-      <div class="pill">ORANGE ML · LOGISTIC REGRESSION</div>
-      <h1>Cardiovascular intelligence.</h1>
-      <p>Explore how clinical measurements are mapped into a machine-learning model.
-      Enter a sample profile, run the trained model, and inspect its statistical output.</p>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-st.markdown(
-    '<div class="disclaimer"><b>Educational use only.</b> This application demonstrates predictions from a model trained on a dataset. '
-    'Its output is not a medical diagnosis, a validated clinical risk score, or a substitute for advice from a qualified healthcare professional.</div>',
-    unsafe_allow_html=True,
-)
-
-if model is None:
-    st.error(f"`{MODEL_PATH}` was not found. Place it in the same folder as `app.py`.")
-    st.stop()
+if page == "Overview":
+    st.markdown(
+        """
+        <section class="hero-layout">
+          <div class="hero-copy">
+            <div class="hero-kicker">CARDIOVASCULAR RISK ANALYTICS</div>
+            <h1>Your Heart.<br><span>Our Analysis.</span></h1>
+            <p>Advanced Machine Learning for<br>Cardiovascular Risk Prediction</p>
+            <div class="hero-note">AI FOR A HEALTHIER TOMORROW</div>
+          </div>
+        </section>
+        """,
+        unsafe_allow_html=True,
+    )
+else:
+    st.markdown(
+        '<div class="inner-page-head"><span class="hero-kicker">HEARTIQ · CARDIOVASCULAR ANALYTICS</span></div>',
+        unsafe_allow_html=True,
+    )
 
 # ------------------------------ Overview ------------------------------
 if page == "Overview":
-    st.markdown('<div class="eyebrow">WORKSPACE / OVERVIEW</div>', unsafe_allow_html=True)
-    st.title("Your model workspace")
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        st.markdown('<div class="stat"><div class="stat-label">Prediction engine</div><div class="stat-value">LR</div><div class="stat-note">Logistic Regression</div></div>', unsafe_allow_html=True)
-    with c2:
-        st.markdown('<div class="stat"><div class="stat-label">Input features</div><div class="stat-value">13</div><div class="stat-note">Clinical and diagnostic attributes</div></div>', unsafe_allow_html=True)
-    with c3:
-        st.markdown('<div class="stat"><div class="stat-label">Framework</div><div class="stat-value">Orange</div><div class="stat-note">Model inference backend</div></div>', unsafe_allow_html=True)
-
-    left, right = st.columns([1.35, 1])
-    with left:
-        st.markdown('<div class="panel"><div class="panel-title">How HeartIQ works</div><div class="panel-sub">A simple view of the prediction workflow</div>', unsafe_allow_html=True)
-        st.markdown("**01 · Enter a profile**  \nProvide the values used by the trained model.")
-        st.markdown("**02 · Run inference**  \nThe app maps the values to the Orange model's feature order.")
-        st.markdown("**03 · Explore the output**  \nReview the model's class probabilities and calculation details.")
-        st.markdown("</div>", unsafe_allow_html=True)
-    with right:
-        st.markdown('<div class="panel"><div class="panel-title">Quick start</div><div class="panel-sub">Ready to explore a sample prediction?</div>', unsafe_allow_html=True)
-        st.write("Open **Patient assessment** from the sidebar to enter the 13 model inputs.")
-        if st.button("Open patient assessment", use_container_width=True):
+    main_col, info_col = st.columns([2.35, 0.95], gap="medium")
+    with main_col:
+        render_patient_assessment(model, form_key="overview_patient_form", standalone=False)
+    with info_col:
+        st.markdown(
+            """
+            <div class="side-glass-card">
+              <div class="side-card-title">ⓘ About This Project</div>
+              <p>A machine learning model that predicts the risk of heart disease using clinical parameters, built with Orange Data Mining.</p>
+              <div class="side-card-foot">Educational project · Model demonstration</div>
+            </div>
+            <div class="side-glass-card">
+              <div class="side-card-title">★ Key Highlights</div>
+              <ul>
+                <li>Logistic Regression Model</li>
+                <li>Interactive Dashboard</li>
+                <li>Detailed Analysis</li>
+                <li>Educational Purpose</li>
+              </ul>
+            </div>
+            <div class="side-glass-card warning">
+              <div class="side-card-title">⚠ Disclaimer</div>
+              <p>This is an educational demonstration and not a clinical diagnosis.</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if st.button("Open full assessment", use_container_width=True):
             st.session_state["go_to_assessment"] = True
             st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
-    st.markdown("### Model workflow")
-    st.progress(1.0)
-    st.caption("Interface overview · Model file detected and ready")
 
 # ------------------------------ Patient assessment ------------------------------
 elif page == "Patient assessment":
-    st.markdown('<div class="eyebrow">WORKSPACE / PATIENT ASSESSMENT</div>', unsafe_allow_html=True)
-    st.title("Patient profile")
-    st.markdown('<div class="panel-sub">Enter the 13 attributes expected by the trained model. Defaults are example values.</div>', unsafe_allow_html=True)
-
-    with st.form("patient_profile_form"):
-        st.markdown('<div class="section-kicker">01 — Baseline profile & vitals</div>', unsafe_allow_html=True)
-        a, b, c = st.columns(3)
-        with a:
-            age = st.number_input("Age (years)", 1, 120, 54, 1)
-            sex = st.selectbox("Sex", [0, 1], format_func=lambda x: "0 — Female" if x == 0 else "1 — Male")
-        with b:
-            trestbps = st.number_input("Resting blood pressure (mm Hg)", 50, 260, 130, 1)
-            chol = st.number_input("Serum cholesterol (mg/dl)", 80, 700, 240, 1)
-        with c:
-            fbs = st.selectbox("Fasting blood sugar > 120 mg/dl", [0, 1], format_func=lambda x: "0 — No" if x == 0 else "1 — Yes")
-            thalach = st.number_input("Maximum heart rate achieved (bpm)", 40, 250, 150, 1)
-
-        st.markdown('<div class="section-kicker">02 — Cardiac & diagnostic markers</div>', unsafe_allow_html=True)
-        d, e = st.columns(2)
-        with d:
-            cp = st.selectbox("Chest pain type (cp)", [0, 1, 2, 3], format_func=lambda x: {
-                0: "0 — Typical / code 0", 1: "1 — Atypical angina",
-                2: "2 — Non-anginal pain", 3: "3 — Asymptomatic / code 3"
-            }[x])
-            restecg = st.selectbox("Resting ECG (restecg)", [0, 1, 2], format_func=lambda x: {
-                0: "0 — Normal", 1: "1 — ST-T wave abnormality", 2: "2 — Left ventricular hypertrophy"
-            }[x])
-            exang = st.selectbox("Exercise-induced angina (exang)", [0, 1], format_func=lambda x: "0 — No" if x == 0 else "1 — Yes")
-        with e:
-            oldpeak = st.number_input("ST depression (oldpeak)", 0.0, 10.0, 1.0, 0.1)
-            slope = st.selectbox("Peak exercise ST slope (slope)", [0, 1, 2], format_func=lambda x: {
-                0: "0 — Upsloping / code 0", 1: "1 — Flat / code 1", 2: "2 — Downsloping / code 2"
-            }[x])
-            ca = st.selectbox("Major vessels coloured (ca)", [0, 1, 2, 3, 4])
-
-        st.markdown('<div class="section-kicker">03 — Additional marker</div>', unsafe_allow_html=True)
-        thal = st.selectbox("Thalassemia (thal)", [0, 1, 2, 3], index=2, format_func=lambda x: {
-            0: "0 — Null / code 0", 1: "1 — Fixed defect", 2: "2 — Normal", 3: "3 — Reversible defect"
-        }[x])
-
-        submitted = st.form_submit_button("Run model prediction", use_container_width=True)
-
-    if submitted:
-        values = {
-            "age": float(age), "sex": float(sex), "cp": float(cp),
-            "trestbps": float(trestbps), "chol": float(chol), "fbs": float(fbs),
-            "restecg": float(restecg), "thalach": float(thalach),
-            "exang": float(exang), "oldpeak": float(oldpeak),
-            "slope": float(slope), "ca": float(ca), "thal": float(thal),
-        }
-        try:
-            prob, neg_prob, raw_probs, pos_idx, mapped_row = predict_heart_disease_prob(model, values)
-            st.session_state["last_prediction"] = {
-                "prob": prob, "neg_prob": neg_prob, "raw_probs": raw_probs,
-                "mapped_row": mapped_row, "values": values,
-            }
-            st.success("Model inference completed.")
-        except Exception as exc:
-            st.error(f"Prediction could not be completed: {exc}")
-
-    result = st.session_state.get("last_prediction")
-    if result:
-        pct = result["prob"] * 100
-        st.markdown("### Latest model output")
-        g1, g2 = st.columns([1, 1.35])
-        with g1:
-            st.markdown(
-                f'<div class="panel"><div class="panel-title">Target class probability</div>'
-                f'<div class="gauge-wrap"><div class="gauge" style="--pct:{pct:.2f}%">'
-                f'<div class="gauge-inner"><div class="gauge-number">{pct:.1f}%</div>'
-                f'<div class="gauge-caption">Target class 1</div></div></div></div>'
-                f'<div class="small-muted" style="text-align:center">Statistical output from this trained model</div></div>',
-                unsafe_allow_html=True,
-            )
-        with g2:
-            st.markdown('<div class="panel"><div class="panel-title">Probability comparison</div><div class="panel-sub">Model class outputs</div>', unsafe_allow_html=True)
-            st.metric("Target class (1)", f"{pct:.1f}%")
-            st.progress(min(max(result["prob"], 0.0), 1.0))
-            st.metric("Non-target class (0)", f'{result["neg_prob"] * 100:.1f}%')
-            st.progress(min(max(result["neg_prob"], 0.0), 1.0))
-            st.markdown("</div>", unsafe_allow_html=True)
-        st.caption("These percentages describe the model's output classes; they should not be interpreted as a clinical diagnosis or personal medical risk.")
-        with st.expander("Inspect mapped input vector and calculation"):
-            st.write("**Mapped input vector (Orange feature order):**")
-            st.code(str(result["mapped_row"]))
-            p = min(max(result["prob"], 1e-12), 1 - 1e-12)
-            logit = math.log(p / (1 - p))
-            sigmoid = 1 / (1 + math.exp(-logit))
-            st.write(f"Log-odds / logit: `{logit:.5f}`")
-            st.write(f"Sigmoid check: `{sigmoid:.6f}`")
+    render_patient_assessment(model, form_key="full_patient_form", standalone=True)
 
 # ------------------------------ Prediction analytics ------------------------------
 elif page == "Prediction analytics":
-    st.markdown('<div class="eyebrow">WORKSPACE / ANALYTICS</div>', unsafe_allow_html=True)
+    st.markdown('<div class="eyebrow">WORKSPACE / PREDICTION ANALYTICS</div>', unsafe_allow_html=True)
     st.title("Prediction analytics")
+    st.markdown(
+        '<div class="panel-sub">Inspect the latest model run, probability distribution, and feature inputs.</div>',
+        unsafe_allow_html=True,
+    )
+
     result = st.session_state.get("last_prediction")
     if not result:
-        st.info("No prediction is available yet. Run a model prediction from Patient assessment first.")
+        st.info("No prediction run yet. Submit a profile in **Patient assessment** or **Overview** first.")
+        if st.button("Go to Patient assessment"):
+            st.session_state["go_to_assessment"] = True
+            st.rerun()
     else:
-        p = result["prob"]
-        q = result["neg_prob"]
-        x, y = st.columns(2)
-        with x:
-            st.markdown('<div class="panel"><div class="panel-title">Class probability distribution</div><div class="panel-sub">Latest model output</div>', unsafe_allow_html=True)
-            st.bar_chart({"Probability": {"Target class (1)": p, "Non-target class (0)": q}}, height=260)
-            st.markdown("</div>", unsafe_allow_html=True)
-        with y:
-            st.markdown('<div class="panel"><div class="panel-title">Input profile snapshot</div><div class="panel-sub">Values supplied to the model</div>', unsafe_allow_html=True)
-            st.json(result["values"])
-            st.markdown("</div>", unsafe_allow_html=True)
-        st.caption("Visual analytics are descriptive summaries of the model output, not clinical interpretation.")
+        subject_label = result.get("user_name") or "Anonymous User"
+        prob = result["prob"]
+        neg_prob = result["neg_prob"]
+        p = min(max(prob, 1e-12), 1 - 1e-12)
+        logit = math.log(p / (1 - p))
+
+        st.markdown(f'<div class="panel-sub">Latest assessment for <b>{subject_label}</b></div>', unsafe_allow_html=True)
+        render_download_actions(result, key_prefix="dl_analytics")
+        st.write("")
+
+        m1, m2, m3 = st.columns(3, gap="medium")
+        with m1:
+            st.markdown(
+                f'<div class="stat"><div class="stat-label">Target Class (1)</div>'
+                f'<div class="stat-value">{prob * 100:.1f}%</div>'
+                f'<div class="stat-note">Model output probability</div></div>',
+                unsafe_allow_html=True,
+            )
+        with m2:
+            st.markdown(
+                f'<div class="stat"><div class="stat-label">Non-Target Class (0)</div>'
+                f'<div class="stat-value">{neg_prob * 100:.1f}%</div>'
+                f'<div class="stat-note">Complementary probability</div></div>',
+                unsafe_allow_html=True,
+            )
+        with m3:
+            st.markdown(
+                f'<div class="stat"><div class="stat-label">Log-Odds (Logit)</div>'
+                f'<div class="stat-value">{logit:.3f}</div>'
+                f'<div class="stat-note">ln(p / (1 - p))</div></div>',
+                unsafe_allow_html=True,
+            )
+
+        st.write("")
+        st.markdown('<div class="panel"><div class="panel-title">Submitted clinical inputs</div>', unsafe_allow_html=True)
+        st.dataframe(
+            [{"Attribute": "User Name", "Value": subject_label}]
+            + [{"Attribute": k, "Value": v} for k, v in result["values"].items()],
+            use_container_width=True,
+            hide_index=True,
+        )
+        st.markdown("</div>", unsafe_allow_html=True)
 
 # ------------------------------ Model information ------------------------------
-else:
+elif page == "Model information":
     st.markdown('<div class="eyebrow">WORKSPACE / MODEL INFORMATION</div>', unsafe_allow_html=True)
-    st.title("About the prediction engine")
-    left, right = st.columns(2)
-    with left:
-        st.markdown('<div class="panel"><div class="panel-title">Model architecture</div><div class="panel-sub">Current inference configuration</div>', unsafe_allow_html=True)
-        st.markdown("**Algorithm**  \nLogistic Regression")
-        st.markdown("**ML platform**  \nOrange Data Mining")
-        st.markdown("**Model artifact**  \n`heart_model.pkcls`")
-        st.markdown("**Input attributes**  \n13 features")
-        st.markdown("</div>", unsafe_allow_html=True)
-    with right:
-        st.markdown('<div class="panel"><div class="panel-title">How to read the output</div><div class="panel-sub">Understanding model probabilities</div>', unsafe_allow_html=True)
-        st.write("The model returns probabilities for its output classes. The interface displays the probability associated with target class `1` and the other class.")
-        st.write("The model's output depends on its training data, feature definitions, preprocessing, and validation quality.")
-        st.markdown("</div>", unsafe_allow_html=True)
-    st.warning("This project is an educational machine-learning demonstration. It is not a medical device and must not be used to make healthcare decisions.")
+    st.title("Model information")
+    st.markdown(
+        '<div class="panel-sub">Details about the Orange model file, domain schema, and usage scope.</div>',
+        unsafe_allow_html=True,
+    )
+
+    st.markdown(
+        '<div class="disclaimer">Educational demonstration only. Outputs reflect statistical class probabilities from '
+        "<code>heart_model.pkcls</code> and are not medical advice or a clinical diagnosis.</div>",
+        unsafe_allow_html=True,
+    )
+
+    if model is None:
+        st.warning(f"Model file `{MODEL_PATH}` was not found in the current working directory.")
+    else:
+        domain = model.domain
+        attr_names = [a.name for a in domain.attributes]
+        class_name = domain.class_var.name if domain.class_var is not None else "None"
+        class_values = (
+            list(domain.class_var.values)
+            if (domain.class_var is not None and domain.class_var.is_discrete)
+            else []
+        )
+
+        st.markdown(
+            f'<div class="panel"><div class="panel-title">Orange Domain Summary</div>'
+            f'<div class="panel-sub">Loaded from <code>{MODEL_PATH}</code></div>'
+            f'<p><b>Model class:</b> <code>{type(model).__name__}</code></p>'
+            f'<p><b>Feature count:</b> {len(attr_names)}</p>'
+            f'<p><b>Target variable:</b> <code>{class_name}</code> {class_values}</p>'
+            f'<p><b>Features:</b> <code>{", ".join(attr_names)}</code></p></div>',
+            unsafe_allow_html=True,
+        )
