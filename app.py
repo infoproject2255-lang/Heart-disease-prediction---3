@@ -68,13 +68,13 @@ bg_uri, bg_status = load_background_png_uri()
 
 if bg_uri:
     backdrop_css_bg = (
-        f'linear-gradient(90deg, rgba(6, 9, 20, .18) 0%, rgba(8, 11, 24, .06) 50%, rgba(6, 9, 20, .02) 100%), '
+        f'linear-gradient(90deg, rgba(6, 9, 20, .12) 0%, rgba(8, 11, 24, .04) 50%, rgba(6, 9, 20, .01) 100%), '
         f'url("{bg_uri}") center center / cover no-repeat'
     )
 else:
     # Anatomical human-heart illustration by Patrick J. Lynch, CC BY 2.5.
     backdrop_css_bg = (
-        'linear-gradient(90deg, rgba(6, 9, 20, .38) 0%, rgba(8, 11, 24, .16) 50%, rgba(6, 9, 20, .08) 100%), '
+        'linear-gradient(90deg, rgba(6, 9, 20, .32) 0%, rgba(8, 11, 24, .12) 50%, rgba(6, 9, 20, .05) 100%), '
         'url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg") 72% 38% / cover no-repeat'
     )
 
@@ -86,12 +86,13 @@ st.markdown(
 
     :root {{
         --bg: #060913;
-        --glass-border: rgba(255, 255, 255, .20);
-        --glass-rim: rgba(255, 255, 255, .30);
-        --glass-surface: rgba(14, 18, 34, .10);
-        --glass-surface-hover: rgba(255, 255, 255, .05);
+        --glass-border: rgba(255, 255, 255, .26);
+        --glass-rim: rgba(255, 255, 255, .42);
+        --glass-refract-tl: rgba(255, 255, 255, .20);
+        --glass-refract-br: rgba(164, 232, 255, .14);
+        --glass-refract-tr: rgba(255, 194, 214, .13);
         --text: #f8f9ff;
-        --muted: #dce1f0;
+        --muted: #e2e6f5;
         --accent: #ff6b8b;
     }}
 
@@ -128,20 +129,24 @@ st.markdown(
         background: transparent !important;
     }}
 
-    /* Liquid Glass Sidebar */
+    /* Liquid Glass Sidebar with Corner Refraction */
     [data-testid="stSidebar"] {{
         background:
-            radial-gradient(circle at 12% 6%, rgba(255, 255, 255, .09), transparent 46%),
-            linear-gradient(165deg, rgba(20, 24, 44, .14), rgba(10, 13, 26, .18)) !important;
+            radial-gradient(circle at 6% 4%, var(--glass-refract-tl), transparent 44%),
+            radial-gradient(circle at 94% 24%, var(--glass-refract-tr), transparent 42%),
+            radial-gradient(circle at 92% 95%, var(--glass-refract-br), transparent 46%),
+            linear-gradient(165deg, rgba(18, 22, 40, .09), rgba(8, 11, 22, .13)) !important;
         border: 1px solid var(--glass-border);
         border-radius: 0 28px 28px 0;
         margin: .6rem 0;
         box-shadow:
-            16px 0 48px rgba(0, 0, 0, .20),
-            inset 0 1px 0 var(--glass-rim),
-            inset 8px 8px 20px rgba(255, 255, 255, .03);
-        backdrop-filter: blur(10px) saturate(145%);
-        -webkit-backdrop-filter: blur(10px) saturate(145%);
+            18px 0 54px rgba(0, 0, 0, .18),
+            inset 0 1.5px 0 var(--glass-rim),
+            inset -1.5px 0 14px rgba(164, 232, 255, .14),
+            inset 12px 12px 26px rgba(255, 255, 255, .05),
+            inset -10px -10px 24px rgba(164, 232, 255, .04);
+        backdrop-filter: blur(8px) saturate(155%) contrast(103%);
+        -webkit-backdrop-filter: blur(8px) saturate(155%) contrast(103%);
     }}
     [data-testid="stSidebar"] > div {{
         padding-top: 1.35rem;
@@ -158,7 +163,7 @@ st.markdown(
         align-items: center;
         gap: .45rem;
         line-height: 1.15;
-        text-shadow: 0 2px 14px rgba(0, 0, 0, .65);
+        text-shadow: 0 2px 16px rgba(0, 0, 0, .72);
     }}
     [data-testid="stSidebar"] .brand span {{
         color: var(--accent);
@@ -169,7 +174,7 @@ st.markdown(
         margin: 0 0 .5rem 0;
         padding: 0;
         line-height: 1.4;
-        text-shadow: 0 1px 10px rgba(0, 0, 0, .65);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .72);
     }}
     [data-testid="stSidebar"] [data-testid="stRadio"] > label {{
         color: var(--muted) !important;
@@ -177,7 +182,7 @@ st.markdown(
         letter-spacing: .12em;
         font-size: .7rem;
         margin-bottom: .35rem !important;
-        text-shadow: 0 1px 10px rgba(0, 0, 0, .65);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .72);
     }}
     [data-testid="stSidebar"] [role="radiogroup"] {{
         gap: .35rem;
@@ -186,31 +191,37 @@ st.markdown(
         display: flex;
         align-items: center;
         background:
-            radial-gradient(circle at 6% 12%, rgba(255, 255, 255, .08), transparent 65%),
-            rgba(255, 255, 255, .015);
-        border: 1px solid rgba(255, 255, 255, .14);
+            radial-gradient(circle at 4% 8%, rgba(255, 255, 255, .15), transparent 62%),
+            radial-gradient(circle at 96% 92%, rgba(164, 232, 255, .10), transparent 62%),
+            rgba(255, 255, 255, .01);
+        border: 1px solid rgba(255, 255, 255, .20);
         border-radius: 18px;
         padding: .68rem .9rem;
         margin: 0;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
-        backdrop-filter: blur(8px) saturate(140%);
-        -webkit-backdrop-filter: blur(8px) saturate(140%);
+        box-shadow:
+            inset 0 1.5px 0 rgba(255, 255, 255, .24),
+            inset 0 -1px 6px rgba(164, 232, 255, .10);
+        backdrop-filter: blur(7px) saturate(150%);
+        -webkit-backdrop-filter: blur(7px) saturate(150%);
         transition: all .18s ease;
     }}
     [data-testid="stSidebar"] [role="radiogroup"] label:hover {{
         background:
-            radial-gradient(circle at 6% 12%, rgba(255, 255, 255, .13), transparent 70%),
-            rgba(255, 255, 255, .04);
-        border-color: rgba(255, 255, 255, .28);
+            radial-gradient(circle at 6% 10%, rgba(255, 255, 255, .22), transparent 66%),
+            radial-gradient(circle at 94% 90%, rgba(164, 232, 255, .15), transparent 66%),
+            rgba(255, 255, 255, .03);
+        border-color: rgba(255, 255, 255, .36);
     }}
     [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
         background:
-            radial-gradient(circle at 10% 10%, rgba(255, 255, 255, .16), transparent 65%),
-            rgba(255, 107, 139, .24);
-        border-color: rgba(255, 185, 202, .48);
+            radial-gradient(circle at 8% 10%, rgba(255, 255, 255, .26), transparent 62%),
+            radial-gradient(circle at 92% 90%, rgba(164, 232, 255, .16), transparent 62%),
+            rgba(255, 107, 139, .22);
+        border-color: rgba(255, 200, 214, .56);
         box-shadow:
             0 8px 24px rgba(0, 0, 0, .18),
-            inset 0 1px 0 rgba(255, 255, 255, .32);
+            inset 0 1.5px 0 rgba(255, 255, 255, .42),
+            inset 0 -1px 8px rgba(164, 232, 255, .16);
     }}
 
     .block-container {{
@@ -224,21 +235,21 @@ st.markdown(
         color: #f8f9ff;
         margin-top: 0;
         line-height: 1.15;
-        text-shadow: 0 2px 16px rgba(0, 0, 0, .65);
+        text-shadow: 0 2px 18px rgba(0, 0, 0, .72);
     }}
 
     .eyebrow {{
-        color: #ff9eb4;
+        color: #ffa6ba;
         font-size: .72rem;
         font-weight: 700;
         letter-spacing: .16em;
         text-transform: uppercase;
         margin: 0 0 .35rem 0;
         line-height: 1.3;
-        text-shadow: 0 1px 10px rgba(0, 0, 0, .65);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .72);
     }}
 
-    /* Liquid Glass Hero Banner */
+    /* Liquid Glass Hero Banner with Corner Refraction */
     .hero-layout {{
         min-height: 295px;
         margin: 0 0 1.05rem;
@@ -250,15 +261,18 @@ st.markdown(
         display: flex;
         align-items: center;
         background:
-            radial-gradient(circle at 4% 6%, rgba(255, 255, 255, .10), transparent 44%),
-            radial-gradient(circle at 96% 94%, rgba(255, 255, 255, .06), transparent 44%),
-            linear-gradient(105deg, rgba(16, 20, 38, .14), rgba(16, 20, 38, .03));
+            radial-gradient(circle at 2% 4%, var(--glass-refract-tl), transparent 42%),
+            radial-gradient(circle at 98% 6%, var(--glass-refract-tr), transparent 40%),
+            radial-gradient(circle at 96% 96%, var(--glass-refract-br), transparent 44%),
+            linear-gradient(105deg, rgba(16, 20, 38, .09), rgba(16, 20, 38, .015));
         box-shadow:
-            0 20px 60px rgba(0, 0, 0, .16),
-            inset 0 1px 0 var(--glass-rim),
-            inset 10px 10px 24px rgba(255, 255, 255, .03);
-        backdrop-filter: blur(6px) saturate(140%);
-        -webkit-backdrop-filter: blur(6px) saturate(140%);
+            0 20px 60px rgba(0, 0, 0, .14),
+            inset 0 1.5px 0 var(--glass-rim),
+            inset 0 -1px 0 rgba(164, 232, 255, .20),
+            inset 14px 14px 28px rgba(255, 255, 255, .05),
+            inset -14px -14px 28px rgba(164, 232, 255, .04);
+        backdrop-filter: blur(4px) saturate(150%);
+        -webkit-backdrop-filter: blur(4px) saturate(150%);
     }}
     .hero-copy {{
         max-width: 52%;
@@ -267,14 +281,14 @@ st.markdown(
         text-align: left;
     }}
     .hero-kicker {{
-        color: #eef1fc;
+        color: #f2f4fd;
         font-size: .72rem;
         letter-spacing: .16em;
         font-weight: 700;
         text-transform: uppercase;
         margin: 0;
         line-height: 1.3;
-        text-shadow: 0 2px 12px rgba(0, 0, 0, .70);
+        text-shadow: 0 2px 14px rgba(0, 0, 0, .76);
     }}
     .hero-layout h1 {{
         font-size: clamp(2.55rem, 4.9vw, 3.9rem);
@@ -282,54 +296,60 @@ st.markdown(
         letter-spacing: -.04em;
         margin: .55rem 0 .65rem;
         text-align: left;
-        text-shadow: 0 4px 28px rgba(0, 0, 0, .70);
+        text-shadow: 0 4px 30px rgba(0, 0, 0, .76);
     }}
     .hero-layout h1 span {{
         color: #ff7e9c;
     }}
     .hero-layout p {{
-        color: #f4f6fc;
+        color: #f6f8ff;
         font-size: 1.05rem;
         line-height: 1.48;
         margin: 0 0 .45rem;
         text-align: left;
-        text-shadow: 0 2px 18px rgba(0, 0, 0, .70);
+        text-shadow: 0 2px 20px rgba(0, 0, 0, .76);
     }}
     .hero-note {{
         display: inline-block;
         margin-top: .65rem;
         padding: .56rem 1.2rem;
-        border: 1px solid rgba(255, 255, 255, .28);
+        border: 1px solid rgba(255, 255, 255, .36);
         border-radius: 999px;
         color: #fff;
         background:
-            radial-gradient(circle at 12% 15%, rgba(255, 255, 255, .14), transparent 65%),
-            rgba(255, 255, 255, .02);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24);
-        backdrop-filter: blur(7px);
-        -webkit-backdrop-filter: blur(7px);
+            radial-gradient(circle at 10% 15%, rgba(255, 255, 255, .22), transparent 62%),
+            radial-gradient(circle at 90% 85%, rgba(164, 232, 255, .14), transparent 62%),
+            rgba(255, 255, 255, .01);
+        box-shadow:
+            inset 0 1.5px 0 rgba(255, 255, 255, .34),
+            inset 0 -1px 6px rgba(164, 232, 255, .14);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
         font-size: .7rem;
         font-weight: 600;
         letter-spacing: .10em;
         line-height: 1.2;
-        text-shadow: 0 1px 10px rgba(0, 0, 0, .65);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .72);
     }}
 
-    /* Liquid Glass Form Container */
+    /* Liquid Glass Form Container with Corner Refraction */
     div[data-testid="stForm"] {{
         padding: 1.35rem 1.45rem 1.15rem;
         border-radius: 28px !important;
         background:
-            radial-gradient(circle at 4% 4%, rgba(255, 255, 255, .09), transparent 46%),
-            radial-gradient(circle at 96% 96%, rgba(255, 255, 255, .05), transparent 46%),
-            linear-gradient(145deg, rgba(20, 24, 44, .10), rgba(10, 13, 26, .13)) !important;
+            radial-gradient(circle at 2% 2%, var(--glass-refract-tl), transparent 44%),
+            radial-gradient(circle at 98% 4%, var(--glass-refract-tr), transparent 40%),
+            radial-gradient(circle at 98% 98%, var(--glass-refract-br), transparent 44%),
+            linear-gradient(145deg, rgba(18, 22, 40, .065), rgba(8, 11, 22, .09)) !important;
         border: 1px solid var(--glass-border) !important;
         box-shadow:
-            0 20px 52px rgba(0, 0, 0, .16),
-            inset 0 1px 0 var(--glass-rim),
-            inset 10px 10px 22px rgba(255, 255, 255, .03) !important;
-        backdrop-filter: blur(9px) saturate(145%) !important;
-        -webkit-backdrop-filter: blur(9px) saturate(145%) !important;
+            0 20px 52px rgba(0, 0, 0, .15),
+            inset 0 1.5px 0 var(--glass-rim),
+            inset 0 -1px 0 rgba(164, 232, 255, .18),
+            inset 12px 12px 24px rgba(255, 255, 255, .04),
+            inset -12px -12px 24px rgba(164, 232, 255, .035) !important;
+        backdrop-filter: blur(7px) saturate(155%) !important;
+        -webkit-backdrop-filter: blur(7px) saturate(155%) !important;
     }}
 
     .form-card-header {{
@@ -338,7 +358,7 @@ st.markdown(
         gap: .85rem;
         margin: 0 0 1.05rem 0;
         padding-bottom: .78rem;
-        border-bottom: 1px solid rgba(255, 255, 255, .12);
+        border-bottom: 1px solid rgba(255, 255, 255, .16);
     }}
     .form-card-icon {{
         width: 42px;
@@ -349,10 +369,13 @@ st.markdown(
         justify-content: center;
         flex-shrink: 0;
         background:
-            radial-gradient(circle at 18% 18%, rgba(255, 255, 255, .16), transparent 70%),
-            rgba(255, 255, 255, .03);
-        border: 1px solid rgba(255, 255, 255, .22);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24);
+            radial-gradient(circle at 15% 15%, rgba(255, 255, 255, .26), transparent 68%),
+            radial-gradient(circle at 85% 85%, rgba(164, 232, 255, .14), transparent 68%),
+            rgba(255, 255, 255, .015);
+        border: 1px solid rgba(255, 255, 255, .30);
+        box-shadow:
+            inset 0 1.5px 0 rgba(255, 255, 255, .34),
+            inset 0 -1px 6px rgba(164, 232, 255, .12);
         color: #f8f9ff;
     }}
     .form-card-title {{
@@ -363,7 +386,7 @@ st.markdown(
         margin: 0;
         line-height: 1.2;
         text-align: left;
-        text-shadow: 0 2px 14px rgba(0, 0, 0, .65);
+        text-shadow: 0 2px 16px rgba(0, 0, 0, .72);
     }}
     .form-card-sub {{
         font-size: .8rem;
@@ -371,7 +394,7 @@ st.markdown(
         margin: .15rem 0 0 0;
         line-height: 1.35;
         text-align: left;
-        text-shadow: 0 1px 10px rgba(0, 0, 0, .65);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .72);
     }}
 
     /* Aligned Field Labels with Inline Icons */
@@ -386,16 +409,16 @@ st.markdown(
         padding: 0;
         line-height: 1.3;
         text-align: left;
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .70);
+        text-shadow: 0 1px 14px rgba(0, 0, 0, .76);
     }}
     .field-label svg {{
         width: 14px;
         height: 14px;
-        color: #d8dff2;
+        color: #e4eaff;
         flex-shrink: 0;
     }}
 
-    /* Liquid Glass Inputs */
+    /* Liquid Glass Inputs with Corner Refraction */
     div[data-testid="stNumberInput"] > div,
     div[data-testid="stNumberInput"] > div > div,
     div[data-testid="stTextInput"] > div,
@@ -406,16 +429,18 @@ st.markdown(
     div[data-baseweb="base-input"],
     div[data-baseweb="select"] > div {{
         background:
-            radial-gradient(circle at 8% 12%, rgba(255, 255, 255, .11), transparent 60%),
-            rgba(14, 18, 34, .10) !important;
-        border: 1px solid rgba(255, 255, 255, .20) !important;
+            radial-gradient(circle at 4% 8%, rgba(255, 255, 255, .18), transparent 56%),
+            radial-gradient(circle at 96% 92%, rgba(164, 232, 255, .14), transparent 56%),
+            rgba(14, 18, 34, .06) !important;
+        border: 1px solid rgba(255, 255, 255, .26) !important;
         border-radius: 18px !important;
         box-shadow:
             0 6px 20px rgba(0, 0, 0, .10),
-            inset 0 1px 0 rgba(255, 255, 255, .24),
-            inset 6px 6px 14px rgba(255, 255, 255, .02) !important;
-        backdrop-filter: blur(8px) saturate(145%) !important;
-        -webkit-backdrop-filter: blur(8px) saturate(145%) !important;
+            inset 0 1.5px 0 rgba(255, 255, 255, .34),
+            inset 0 -1px 7px rgba(164, 232, 255, .14),
+            inset 7px 7px 14px rgba(255, 255, 255, .04) !important;
+        backdrop-filter: blur(6px) saturate(155%) !important;
+        -webkit-backdrop-filter: blur(6px) saturate(155%) !important;
     }}
     div[data-testid="stNumberInput"] input,
     div[data-testid="stTextInput"] input,
@@ -431,11 +456,11 @@ st.markdown(
         text-align: left;
         border: none !important;
         box-shadow: none !important;
-        text-shadow: 0 1px 10px rgba(0, 0, 0, .68);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
     }}
     div[data-testid="stNumberInput"] input::placeholder,
     div[data-testid="stTextInput"] input::placeholder {{
-        color: rgba(235, 239, 252, .72) !important;
+        color: rgba(242, 246, 255, .78) !important;
         opacity: 1 !important;
     }}
     div[data-testid="stSelectbox"] svg,
@@ -449,18 +474,24 @@ st.markdown(
     div[data-testid="stSelectbox"] > div > div:focus-within,
     div[data-baseweb="input"]:focus-within,
     div[data-baseweb="select"] > div:focus-within {{
-        border-color: rgba(255, 134, 164, .65) !important;
+        border-color: rgba(255, 162, 184, .72) !important;
         box-shadow:
-            0 0 0 2px rgba(255, 107, 139, .18),
-            inset 0 1px 0 rgba(255, 255, 255, .30) !important;
+            0 0 0 2px rgba(255, 107, 139, .20),
+            inset 0 1.5px 0 rgba(255, 255, 255, .42),
+            inset 0 -1px 8px rgba(164, 232, 255, .18) !important;
     }}
     ul[data-baseweb="menu"],
     div[data-baseweb="popover"] > div {{
-        background: rgba(14, 18, 34, .78) !important;
-        border: 1px solid rgba(255, 255, 255, .22) !important;
+        background:
+            radial-gradient(circle at 8% 8%, rgba(255, 255, 255, .14), transparent 58%),
+            rgba(14, 18, 34, .68) !important;
+        border: 1px solid rgba(255, 255, 255, .28) !important;
         border-radius: 18px !important;
-        backdrop-filter: blur(12px) saturate(145%) !important;
-        -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+        box-shadow:
+            0 16px 38px rgba(0, 0, 0, .28),
+            inset 0 1.5px 0 rgba(255, 255, 255, .32) !important;
+        backdrop-filter: blur(12px) saturate(155%) !important;
+        -webkit-backdrop-filter: blur(12px) saturate(155%) !important;
     }}
     li[role="option"] {{
         background: transparent !important;
@@ -471,7 +502,7 @@ st.markdown(
         background: rgba(255, 107, 139, .24) !important;
     }}
 
-    /* Liquid Glass Right Column Cards */
+    /* Liquid Glass Right Column Cards with Corner Refraction */
     .side-glass-card {{
         border: 1px solid var(--glass-border);
         border-radius: 26px;
@@ -479,14 +510,17 @@ st.markdown(
         margin: 0 0 .9rem;
         text-align: left;
         background:
-            radial-gradient(circle at 8% 8%, rgba(255, 255, 255, .09), transparent 50%),
-            linear-gradient(145deg, rgba(20, 24, 44, .10), rgba(10, 13, 26, .13));
+            radial-gradient(circle at 4% 4%, var(--glass-refract-tl), transparent 46%),
+            radial-gradient(circle at 96% 96%, var(--glass-refract-br), transparent 46%),
+            linear-gradient(145deg, rgba(18, 22, 40, .065), rgba(8, 11, 22, .09));
         box-shadow:
-            0 18px 44px rgba(0, 0, 0, .15),
-            inset 0 1px 0 var(--glass-rim),
-            inset 8px 8px 18px rgba(255, 255, 255, .02);
-        backdrop-filter: blur(9px) saturate(145%);
-        -webkit-backdrop-filter: blur(9px) saturate(145%);
+            0 18px 44px rgba(0, 0, 0, .14),
+            inset 0 1.5px 0 var(--glass-rim),
+            inset 0 -1px 0 rgba(164, 232, 255, .16),
+            inset 10px 10px 20px rgba(255, 255, 255, .035),
+            inset -10px -10px 20px rgba(164, 232, 255, .03);
+        backdrop-filter: blur(7px) saturate(155%);
+        -webkit-backdrop-filter: blur(7px) saturate(155%);
     }}
     .side-card-title {{
         color: #fff;
@@ -500,16 +534,16 @@ st.markdown(
         align-items: center;
         gap: .45rem;
         text-align: left;
-        text-shadow: 0 2px 12px rgba(0, 0, 0, .68);
+        text-shadow: 0 2px 14px rgba(0, 0, 0, .74);
     }}
     .side-glass-card p {{
-        color: #eef1fc;
+        color: #f4f6fc;
         font-size: .83rem;
         line-height: 1.55;
         margin: 0;
         padding: 0;
         text-align: left;
-        text-shadow: 0 1px 10px rgba(0, 0, 0, .68);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
     }}
     .side-card-foot {{
         color: var(--muted);
@@ -518,43 +552,46 @@ st.markdown(
         padding-top: .55rem;
         line-height: 1.35;
         text-align: left;
-        border-top: 1px solid rgba(255, 255, 255, .12);
-        text-shadow: 0 1px 10px rgba(0, 0, 0, .65);
+        border-top: 1px solid rgba(255, 255, 255, .15);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .70);
     }}
     .side-glass-card ul {{
         list-style-position: outside;
         padding-left: 1.1rem;
         margin: .25rem 0 0 0;
-        color: #f4f6fc;
+        color: #f6f8ff;
         font-size: .82rem;
         line-height: 1.75;
         text-align: left;
-        text-shadow: 0 1px 10px rgba(0, 0, 0, .68);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
     }}
     .side-glass-card li {{
         margin: 0;
         padding: 0;
     }}
     .side-glass-card li::marker {{
-        color: #8ee6c2;
+        color: #96ecc8;
     }}
     .side-glass-card.warning {{
-        border-color: rgba(255, 255, 255, .24);
+        border-color: rgba(255, 255, 255, .30);
     }}
 
-    /* Liquid Glass Panels, Stats, Metrics & Expanders */
+    /* Liquid Glass Panels, Stats, Metrics & Expanders with Corner Refraction */
     .panel, .stat, div[data-testid="stMetric"], div[data-testid="stExpander"] {{
         border-radius: 26px !important;
         background:
-            radial-gradient(circle at 8% 8%, rgba(255, 255, 255, .09), transparent 50%),
-            linear-gradient(145deg, rgba(20, 24, 44, .10), rgba(10, 13, 26, .13)) !important;
+            radial-gradient(circle at 4% 4%, var(--glass-refract-tl), transparent 46%),
+            radial-gradient(circle at 96% 96%, var(--glass-refract-br), transparent 46%),
+            linear-gradient(145deg, rgba(18, 22, 40, .065), rgba(8, 11, 22, .09)) !important;
         border: 1px solid var(--glass-border) !important;
         box-shadow:
-            0 16px 42px rgba(0, 0, 0, .15),
-            inset 0 1px 0 var(--glass-rim),
-            inset 8px 8px 18px rgba(255, 255, 255, .02) !important;
-        backdrop-filter: blur(9px) saturate(145%) !important;
-        -webkit-backdrop-filter: blur(9px) saturate(145%) !important;
+            0 16px 42px rgba(0, 0, 0, .14),
+            inset 0 1.5px 0 var(--glass-rim),
+            inset 0 -1px 0 rgba(164, 232, 255, .16),
+            inset 10px 10px 20px rgba(255, 255, 255, .035),
+            inset -10px -10px 20px rgba(164, 232, 255, .03) !important;
+        backdrop-filter: blur(7px) saturate(155%) !important;
+        -webkit-backdrop-filter: blur(7px) saturate(155%) !important;
     }}
     .panel {{
         border-radius: 26px;
@@ -570,7 +607,7 @@ st.markdown(
         padding: 0;
         line-height: 1.3;
         text-align: left;
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .68);
+        text-shadow: 0 1px 14px rgba(0, 0, 0, .74);
     }}
     .panel-sub {{
         color: var(--muted) !important;
@@ -579,7 +616,7 @@ st.markdown(
         padding: 0;
         line-height: 1.45;
         text-align: left;
-        text-shadow: 0 1px 10px rgba(0, 0, 0, .65);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .72);
     }}
     .stat {{
         border-radius: 24px !important;
@@ -600,7 +637,7 @@ st.markdown(
         padding: 0;
         line-height: 1.3;
         text-align: left;
-        text-shadow: 0 1px 10px rgba(0, 0, 0, .65);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .72);
     }}
     .stat-value {{
         color: #fff;
@@ -611,7 +648,7 @@ st.markdown(
         padding: 0;
         line-height: 1.15;
         text-align: left;
-        text-shadow: 0 2px 14px rgba(0, 0, 0, .68);
+        text-shadow: 0 2px 16px rgba(0, 0, 0, .74);
     }}
     .stat-note {{
         color: var(--muted) !important;
@@ -620,7 +657,7 @@ st.markdown(
         padding: 0;
         line-height: 1.35;
         text-align: left;
-        text-shadow: 0 1px 10px rgba(0, 0, 0, .65);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .72);
     }}
 
     div[data-testid="stMetric"] {{
@@ -633,53 +670,58 @@ st.markdown(
 
     .disclaimer {{
         border: 1px solid var(--glass-border);
-        border-left: 3px solid rgba(255, 255, 255, .52);
+        border-left: 3px solid rgba(255, 255, 255, .62);
         border-radius: 22px;
         background:
-            radial-gradient(circle at 6% 12%, rgba(255, 255, 255, .08), transparent 60%),
-            rgba(14, 18, 34, .12);
-        color: #f4f6fc;
+            radial-gradient(circle at 4% 12%, rgba(255, 255, 255, .14), transparent 58%),
+            radial-gradient(circle at 96% 88%, rgba(164, 232, 255, .12), transparent 58%),
+            rgba(14, 18, 34, .08);
+        color: #f6f8ff;
         padding: .85rem 1.05rem;
         font-size: .83rem;
         line-height: 1.5;
         margin: .8rem 0 1.2rem;
         text-align: left;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .20);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-        text-shadow: 0 1px 10px rgba(0, 0, 0, .65);
+        box-shadow:
+            inset 0 1.5px 0 rgba(255, 255, 255, .28),
+            inset 0 -1px 6px rgba(164, 232, 255, .12);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .72);
     }}
 
-    /* Translucent Liquid Glass Pill Buttons */
+    /* Translucent Liquid Glass Pill Buttons with Corner Refraction */
     div.stButton > button,
     div[data-testid="stFormSubmitButton"] button,
     div[data-testid="stDownloadButton"] > button {{
         min-height: 2.9rem;
         border-radius: 999px !important;
-        border: 1px solid rgba(255, 255, 255, .34) !important;
+        border: 1px solid rgba(255, 255, 255, .42) !important;
         background:
-            radial-gradient(circle at 18% 15%, rgba(255, 255, 255, .18), transparent 65%),
-            linear-gradient(100deg, rgba(255, 107, 139, .46), rgba(190, 68, 106, .42)) !important;
+            radial-gradient(circle at 12% 15%, rgba(255, 255, 255, .26), transparent 62%),
+            radial-gradient(circle at 88% 85%, rgba(164, 232, 255, .16), transparent 62%),
+            linear-gradient(100deg, rgba(255, 107, 139, .38), rgba(190, 68, 106, .34)) !important;
         color: #fff !important;
         font-weight: 700;
         font-size: .92rem;
         letter-spacing: .01em;
         padding: .65rem 1.5rem;
         box-shadow:
-            0 10px 28px rgba(0, 0, 0, .18),
-            inset 0 1px 0 rgba(255, 255, 255, .32) !important;
-        backdrop-filter: blur(8px) saturate(145%) !important;
-        -webkit-backdrop-filter: blur(8px) saturate(145%) !important;
+            0 10px 28px rgba(0, 0, 0, .16),
+            inset 0 1.5px 0 rgba(255, 255, 255, .40),
+            inset 0 -1px 7px rgba(164, 232, 255, .16) !important;
+        backdrop-filter: blur(7px) saturate(155%) !important;
+        -webkit-backdrop-filter: blur(7px) saturate(155%) !important;
         transition: transform .18s ease, filter .18s ease, box-shadow .18s ease;
     }}
     div.stButton > button:hover,
     div[data-testid="stFormSubmitButton"] button:hover,
     div[data-testid="stDownloadButton"] > button:hover {{
-        filter: brightness(1.07);
+        filter: brightness(1.08);
         transform: translateY(-1px);
         box-shadow:
-            0 12px 32px rgba(0, 0, 0, .24),
-            inset 0 1px 0 rgba(255, 255, 255, .40) !important;
+            0 12px 32px rgba(0, 0, 0, .22),
+            inset 0 1.5px 0 rgba(255, 255, 255, .48) !important;
     }}
 
     [data-testid="stProgressBar"] > div > div {{
@@ -708,10 +750,14 @@ st.markdown(
         position: absolute;
         inset: 13px;
         border-radius: 50%;
-        background: radial-gradient(circle at 20% 18%, rgba(255, 255, 255, .10), rgba(14, 18, 34, .26));
-        border: 1px solid rgba(255, 255, 255, .24);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22);
-        backdrop-filter: blur(8px);
+        background:
+            radial-gradient(circle at 18% 16%, rgba(255, 255, 255, .18), transparent 65%),
+            rgba(14, 18, 34, .18);
+        border: 1px solid rgba(255, 255, 255, .30);
+        box-shadow:
+            inset 0 1.5px 0 rgba(255, 255, 255, .32),
+            inset 0 -1px 8px rgba(164, 232, 255, .14);
+        backdrop-filter: blur(7px);
     }}
     .gauge-inner {{
         position: relative;
@@ -723,7 +769,7 @@ st.markdown(
         font-size: 2.35rem;
         font-weight: 700;
         line-height: 1.1;
-        text-shadow: 0 2px 14px rgba(0, 0, 0, .68);
+        text-shadow: 0 2px 16px rgba(0, 0, 0, .74);
     }}
     .gauge-caption {{
         color: var(--muted);
@@ -731,7 +777,7 @@ st.markdown(
         letter-spacing: .12em;
         text-transform: uppercase;
         margin-top: .32rem;
-        text-shadow: 0 1px 10px rgba(0, 0, 0, .65);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .72);
     }}
 
     .small-muted {{
@@ -741,32 +787,34 @@ st.markdown(
         padding: 0;
         line-height: 1.4;
         text-align: left;
-        text-shadow: 0 1px 10px rgba(0, 0, 0, .65);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .72);
     }}
     .inner-page-head {{
         padding: .45rem 0 .9rem;
         text-align: left;
     }}
 
-    /* Clean Liquid Glass Alerts ("Orange model loaded", etc.) */
+    /* Translucent Refracting Alerts ("Orange model loaded", etc.) */
     div[data-testid="stAlert"],
     div[data-testid="stAlert"] > div {{
         border-radius: 22px !important;
         background:
-            radial-gradient(circle at 8% 15%, rgba(255, 255, 255, .09), transparent 58%),
-            rgba(14, 18, 34, .14) !important;
-        border: 1px solid rgba(255, 255, 255, .22) !important;
+            radial-gradient(circle at 5% 12%, rgba(255, 255, 255, .16), transparent 56%),
+            radial-gradient(circle at 95% 88%, rgba(164, 232, 255, .14), transparent 56%),
+            rgba(14, 18, 34, .09) !important;
+        border: 1px solid rgba(255, 255, 255, .28) !important;
         box-shadow:
-            0 10px 26px rgba(0, 0, 0, .14),
-            inset 0 1px 0 rgba(255, 255, 255, .24) !important;
-        backdrop-filter: blur(8px) saturate(145%) !important;
-        -webkit-backdrop-filter: blur(8px) saturate(145%) !important;
+            0 10px 26px rgba(0, 0, 0, .12),
+            inset 0 1.5px 0 rgba(255, 255, 255, .32),
+            inset 0 -1px 7px rgba(164, 232, 255, .14) !important;
+        backdrop-filter: blur(7px) saturate(155%) !important;
+        -webkit-backdrop-filter: blur(7px) saturate(155%) !important;
     }}
     div[data-testid="stAlert"] p,
     div[data-testid="stAlert"] span {{
         color: #f8f9ff !important;
         text-align: left !important;
-        text-shadow: 0 1px 10px rgba(0, 0, 0, .65);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .72);
     }}
 
     button:focus-visible, input:focus-visible, select:focus-visible {{
