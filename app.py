@@ -1,4 +1,5 @@
 import base64
+import importlib.util
 import math
 import os
 import pickle
@@ -11,7 +12,7 @@ import streamlit as st
 # ------------------------------------------------------------
 # HeartIQ | Cardiovascular Risk Analytics
 # Educational demonstration only. Not a clinical diagnostic tool.
-# Keep heart_model.pkcls and background.png in the same folder.
+# Keep heart_model.pkcls and background.py (or background.png) in the same folder.
 # ------------------------------------------------------------
 
 st.set_page_config(
@@ -33,13 +34,67 @@ if st.session_state.get("go_to_assessment"):
     st.session_state["go_to_assessment"] = False
 
 
+def _extract_uri_from_module(mod) -> str | None:
+    # 1. Check callable functions if defined in background.py
+    for fn_name in ("get_background_data_uri", "get_background_uri", "background_uri", "get_image_uri"):
+        fn = getattr(mod, fn_name, None)
+        if callable(fn):
+            val = fn()
+            if isinstance(val, str) and val.strip():
+                return val.strip()
+
+    for fn_name in ("get_background_bytes", "get_image_bytes", "image_bytes"):
+        fn = getattr(mod, fn_name, None)
+        if callable(fn):
+            raw = fn()
+            if isinstance(raw, (bytes, bytearray)) and len(raw) > 0:
+                b64 = base64.b64encode(bytes(raw)).decode("ascii")
+                return f"data:image/png;base64,{b64}"
+
+    # 2. Check string / bytes variables inside background.py
+    for attr_name in dir(mod):
+        if attr_name.startswith("_"):
+            continue
+        val = getattr(mod, attr_name)
+        if isinstance(val, str):
+            s = val.strip()
+            if s.startswith("data:image/"):
+                return s
+            # Strip optional header if someone stored raw base64
+            cleaned = re.sub(r"\s+", "", s)
+            if len(cleaned) > 120 and re.fullmatch(r"[A-Za-z0-9+/=]+", cleaned):
+                return f"data:image/png;base64,{cleaned}"
+        elif isinstance(val, (bytes, bytearray)) and len(val) > 120:
+            b64 = base64.b64encode(bytes(val)).decode("ascii")
+            return f"data:image/png;base64,{b64}"
+
+    return None
+
+
 @st.cache_data
 def load_background_data_uri() -> str | None:
+    # Priority A: background.py next to app.py
+    py_path = os.path.join(BASE_DIR, "background.py")
+    if os.path.exists(py_path) and os.path.isfile(py_path):
+        try:
+            spec = importlib.util.spec_from_file_location("heartiq_background_mod", py_path)
+            if spec and spec.loader:
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                uri = _extract_uri_from_module(mod)
+                if uri:
+                    return uri
+        except Exception:
+            pass
+
+    # Priority B: standard image files in project folder or assets/
     candidates = [
         os.path.join(BASE_DIR, "background.png"),
         os.path.join(BASE_DIR, "background.jpg"),
+        os.path.join(BASE_DIR, "background.jpeg"),
         os.path.join(BASE_DIR, "assets", "bg.png"),
         os.path.join(BASE_DIR, "assets", "bg.jpg"),
+        os.path.join(BASE_DIR, "assets", "background.png"),
     ]
     for path in candidates:
         if os.path.exists(path) and os.path.isfile(path):
@@ -52,6 +107,8 @@ def load_background_data_uri() -> str | None:
 
 
 bg_uri = load_background_data_uri()
+has_custom_bg = bool(bg_uri)
+
 if bg_uri:
     app_bg_image = f'url("{bg_uri}")'
     app_bg_pos = "center center"
@@ -81,7 +138,7 @@ st.markdown(
         font-family: 'DM Sans', sans-serif;
     }}
 
-    /* Full-bleed 3D heart & floating blood cells backdrop */
+    /* Full-bleed background */
     .stApp {{
         color: var(--text);
         background:
