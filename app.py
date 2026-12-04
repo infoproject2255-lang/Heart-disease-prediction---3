@@ -76,7 +76,7 @@ def remove_outer_white_bg(pil_img: Image.Image) -> Image.Image:
                 visited[ny, nx] = True
                 q.append((ny, nx))
 
-    # Also clear pixels immediately bordering the removed exterior that are bright white/light gray
+    # Clear pixels immediately bordering the removed exterior that are bright white/light gray
     for _ in range(2):
         prev = visited.copy()
         for y in range(1, h - 1):
