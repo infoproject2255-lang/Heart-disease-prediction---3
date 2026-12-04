@@ -389,39 +389,82 @@ st.markdown(
         flex-shrink: 0;
     }}
 
-    /* Rounded Refracting Liquid Glass Inputs */
-    div[data-testid="stNumberInput"] input,
+    /* True Liquid Glass Inputs (BaseWeb + Streamlit wrappers) */
+    div[data-testid="stNumberInput"] > div,
+    div[data-testid="stNumberInput"] > div > div,
+    div[data-testid="stTextInput"] > div,
+    div[data-testid="stTextInput"] > div > div,
+    div[data-testid="stSelectbox"] > div,
     div[data-testid="stSelectbox"] > div > div,
-    div[data-testid="stTextInput"] input,
-    div[data-testid="stTextArea"] textarea {{
+    div[data-baseweb="input"],
+    div[data-baseweb="base-input"],
+    div[data-baseweb="select"] > div {{
         background:
-            radial-gradient(circle at 4% 8%, rgba(255, 255, 255, .12), transparent 65%),
-            linear-gradient(145deg, rgba(66, 62, 98, .045), rgba(20, 23, 44, .075)) !important;
-        color: #f8f9ff !important;
-        border: 1px solid rgba(255, 226, 238, .24) !important;
+            radial-gradient(circle at 6% 10%, rgba(255, 194, 216, .18), transparent 58%),
+            radial-gradient(circle at 94% 90%, rgba(132, 236, 250, .14), transparent 58%),
+            linear-gradient(140deg, rgba(255, 255, 255, .04), rgba(14, 18, 38, .05)) !important;
+        border: 1px solid rgba(255, 228, 240, .26) !important;
         border-radius: 18px !important;
-        min-height: 2.55rem;
         box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, .20),
-            inset 0 -1px 6px rgba(132, 236, 250, .06) !important;
-        backdrop-filter: blur(7px) saturate(155%) !important;
-        -webkit-backdrop-filter: blur(7px) saturate(155%) !important;
+            0 8px 24px rgba(0, 0, 0, .12),
+            inset 0 1.5px 0 rgba(255, 255, 255, .28),
+            inset 0 -1px 8px rgba(132, 236, 250, .10),
+            inset 8px 8px 16px rgba(255, 255, 255, .03) !important;
+        backdrop-filter: blur(8px) saturate(165%) !important;
+        -webkit-backdrop-filter: blur(8px) saturate(165%) !important;
+    }}
+    div[data-testid="stNumberInput"] input,
+    div[data-testid="stTextInput"] input,
+    div[data-baseweb="input"] input,
+    div[data-baseweb="select"] input,
+    div[data-baseweb="select"] span,
+    div[data-baseweb="select"] div {{
+        background: transparent !important;
+        background-color: transparent !important;
+        color: #f8f9ff !important;
+        min-height: 2.45rem;
+        border: none !important;
+        box-shadow: none !important;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .68);
     }}
     div[data-testid="stNumberInput"] input::placeholder,
     div[data-testid="stTextInput"] input::placeholder {{
-        color: rgba(246, 248, 255, .76) !important;
+        color: rgba(246, 248, 255, .78) !important;
+        opacity: 1 !important;
     }}
     div[data-testid="stSelectbox"] svg,
     div[data-testid="stNumberInput"] button {{
-        color: #f6f7ff !important;
+        background: transparent !important;
+        color: #f8f9ff !important;
+        border: none !important;
     }}
-    div[data-testid="stNumberInput"] input:focus,
+    div[data-testid="stNumberInput"] > div > div:focus-within,
+    div[data-testid="stTextInput"] > div > div:focus-within,
     div[data-testid="stSelectbox"] > div > div:focus-within,
-    div[data-testid="stTextInput"] input:focus {{
-        border-color: #ff86a2 !important;
+    div[data-baseweb="input"]:focus-within,
+    div[data-baseweb="select"] > div:focus-within {{
+        border-color: rgba(255, 146, 174, .72) !important;
         box-shadow:
             0 0 0 2px rgba(255, 98, 134, .22),
-            inset 0 1px 0 rgba(255, 255, 255, .26) !important;
+            inset 0 1.5px 0 rgba(255, 255, 255, .36) !important;
+    }}
+    ul[data-baseweb="menu"],
+    div[data-baseweb="popover"] > div {{
+        background:
+            radial-gradient(circle at 10% 10%, rgba(255, 194, 216, .18), transparent 60%),
+            rgba(16, 20, 42, .68) !important;
+        border: 1px solid rgba(255, 228, 240, .28) !important;
+        border-radius: 18px !important;
+        backdrop-filter: blur(14px) saturate(165%) !important;
+        -webkit-backdrop-filter: blur(14px) saturate(165%) !important;
+    }}
+    li[role="option"] {{
+        background: transparent !important;
+        color: #f8f9ff !important;
+    }}
+    li[role="option"]:hover,
+    li[aria-selected="true"] {{
+        background: rgba(255, 114, 144, .28) !important;
     }}
 
     /* Rounded Refracting Right Column Glass Cards */
