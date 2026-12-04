@@ -32,14 +32,14 @@ MODEL_PATH = "heart_model.pkcls"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 DEFAULT_CLINICAL_VALUES = {
-    "age": 54.0,
+    "age": 54,
     "sex": 1,
     "cp": 0,
-    "trestbps": 130.0,
-    "chol": 240.0,
+    "trestbps": 130,
+    "chol": 240,
     "fbs": 0,
     "restecg": 0,
-    "thalach": 150.0,
+    "thalach": 150,
     "exang": 0,
     "oldpeak": 1.0,
     "slope": 0,
@@ -50,14 +50,14 @@ DEFAULT_CLINICAL_VALUES = {
 SAMPLE_PROFILES = {
     "Low-Risk Sample": {
         "user_name": "Low-Risk Sample",
-        "age": 41.0,
+        "age": 41,
         "sex": 0,
         "cp": 2,
-        "trestbps": 116.0,
-        "chol": 188.0,
+        "trestbps": 116,
+        "chol": 188,
         "fbs": 0,
         "restecg": 0,
-        "thalach": 174.0,
+        "thalach": 174,
         "exang": 0,
         "oldpeak": 0.0,
         "slope": 0,
@@ -66,14 +66,14 @@ SAMPLE_PROFILES = {
     },
     "Moderate-Risk Sample": {
         "user_name": "Moderate-Risk Sample",
-        "age": 55.0,
+        "age": 55,
         "sex": 1,
         "cp": 1,
-        "trestbps": 136.0,
-        "chol": 244.0,
+        "trestbps": 136,
+        "chol": 244,
         "fbs": 0,
         "restecg": 1,
-        "thalach": 148.0,
+        "thalach": 148,
         "exang": 0,
         "oldpeak": 1.4,
         "slope": 1,
@@ -82,14 +82,14 @@ SAMPLE_PROFILES = {
     },
     "High-Risk Sample": {
         "user_name": "High-Risk Sample",
-        "age": 66.0,
+        "age": 66,
         "sex": 1,
         "cp": 3,
-        "trestbps": 162.0,
-        "chol": 312.0,
+        "trestbps": 162,
+        "chol": 312,
         "fbs": 1,
         "restecg": 2,
-        "thalach": 116.0,
+        "thalach": 116,
         "exang": 1,
         "oldpeak": 2.8,
         "slope": 2,
@@ -247,16 +247,10 @@ def load_background_png_uri() -> str | None:
 bg_uri = load_background_png_uri()
 
 if bg_uri:
-    backdrop_css_bg = (
-        f'linear-gradient(90deg, rgba(6, 9, 20, .07) 0%, rgba(8, 11, 24, .02) 50%, rgba(6, 9, 20, .00) 100%), '
-        f'url("{bg_uri}") center center / cover no-repeat'
-    )
+    backdrop_css_bg = f'url("{bg_uri}") center center / cover no-repeat'
 else:
     # Anatomical human-heart illustration by Patrick J. Lynch, CC BY 2.5.
-    backdrop_css_bg = (
-        'linear-gradient(90deg, rgba(6, 9, 20, .24) 0%, rgba(8, 11, 24, .08) 50%, rgba(6, 9, 20, .02) 100%), '
-        'url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg") 72% 38% / cover no-repeat'
-    )
+    backdrop_css_bg = 'url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg") 72% 38% / cover no-repeat'
 
 if logo_uri:
     top_right_logo_html = (
@@ -271,7 +265,7 @@ else:
         f"</div>"
     )
 
-# ------------------------------ Liquid Glass Styling ------------------------------
+# ------------------------------ Clean Styling (No Background Boxes) ------------------------------
 st.markdown(
     f"""
     <style>
@@ -279,11 +273,6 @@ st.markdown(
 
     :root {{
         --bg: #060913;
-        --glass-border: rgba(255, 255, 255, .28);
-        --glass-rim: rgba(255, 255, 255, .46);
-        --glass-refract-tl: rgba(255, 255, 255, .22);
-        --glass-refract-tr: rgba(255, 255, 255, .12);
-        --glass-refract-br: rgba(255, 255, 255, .15);
         --text: #f8f9ff;
         --muted: #e6e9f7;
         --accent: #ff6b8b;
@@ -341,27 +330,17 @@ st.markdown(
         background: transparent !important;
     }}
 
-    /* High-Transparency Liquid Glass Sidebar with Refraction */
+    /* Clean Sidebar without backdrop blur boxes */
     [data-testid="stSidebar"] {{
-        background:
-            radial-gradient(circle at 6% 4%, var(--glass-refract-tl), transparent 44%),
-            radial-gradient(circle at 94% 22%, var(--glass-refract-tr), transparent 40%),
-            radial-gradient(circle at 92% 95%, var(--glass-refract-br), transparent 46%),
-            linear-gradient(165deg, rgba(255, 255, 255, .02), rgba(10, 13, 24, .05)) !important;
-        border: 1px solid var(--glass-border);
-        border-radius: 0 28px 28px 0;
-        margin: .6rem 0;
-        box-shadow:
-            18px 0 54px rgba(0, 0, 0, .14),
-            inset 0 1.5px 0 var(--glass-rim),
-            inset -1.5px 0 12px rgba(255, 255, 255, .12),
-            inset 12px 12px 26px rgba(255, 255, 255, .05),
-            inset -10px -10px 24px rgba(255, 255, 255, .04);
-        backdrop-filter: blur(7px) saturate(145%) contrast(103%);
-        -webkit-backdrop-filter: blur(7px) saturate(145%) contrast(103%);
+        background: rgba(8, 12, 24, 0.72) !important;
+        border-right: 1px solid rgba(255, 255, 255, .14);
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        box-shadow: none !important;
     }}
     [data-testid="stSidebar"] > div {{
         padding-top: 1.35rem;
+        background: transparent !important;
     }}
     [data-testid="stSidebar"] .brand {{
         font-family: 'Space Grotesk', sans-serif;
@@ -375,7 +354,7 @@ st.markdown(
         align-items: center;
         gap: .45rem;
         line-height: 1.15;
-        text-shadow: 0 2px 16px rgba(0, 0, 0, .75);
+        text-shadow: 0 2px 16px rgba(0, 0, 0, .8);
     }}
     [data-testid="stSidebar"] .brand span {{
         color: var(--accent);
@@ -386,7 +365,7 @@ st.markdown(
         margin: 0 0 .5rem 0;
         padding: 0;
         line-height: 1.4;
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .75);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .8);
     }}
     [data-testid="stSidebar"] [data-testid="stRadio"] > label {{
         color: var(--muted) !important;
@@ -394,7 +373,7 @@ st.markdown(
         letter-spacing: .12em;
         font-size: .7rem;
         margin-bottom: .35rem !important;
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .75);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .8);
     }}
     [data-testid="stSidebar"] [role="radiogroup"] {{
         gap: .35rem;
@@ -402,44 +381,31 @@ st.markdown(
     [data-testid="stSidebar"] [role="radiogroup"] label {{
         display: flex;
         align-items: center;
-        background:
-            radial-gradient(circle at 4% 8%, rgba(255, 255, 255, .16), transparent 62%),
-            radial-gradient(circle at 96% 92%, rgba(255, 255, 255, .09), transparent 62%),
-            rgba(255, 255, 255, .005);
-        border: 1px solid rgba(255, 255, 255, .22);
-        border-radius: 18px;
-        padding: .68rem .9rem;
+        background: transparent !important;
+        border: 1px solid rgba(255, 255, 255, .16);
+        border-radius: 14px;
+        padding: .62rem .85rem;
         margin: 0;
-        box-shadow:
-            inset 0 1.5px 0 rgba(255, 255, 255, .28),
-            inset 0 -1px 6px rgba(255, 255, 255, .08);
-        backdrop-filter: blur(6px) saturate(145%);
-        -webkit-backdrop-filter: blur(6px) saturate(145%);
-        transition: all .18s ease;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        transition: border-color .15s ease, background .15s ease;
     }}
     [data-testid="stSidebar"] [role="radiogroup"] label:hover {{
-        background:
-            radial-gradient(circle at 6% 10%, rgba(255, 255, 255, .24), transparent 66%),
-            radial-gradient(circle at 94% 90%, rgba(255, 255, 255, .14), transparent 66%),
-            rgba(255, 255, 255, .02);
-        border-color: rgba(255, 255, 255, .38);
+        background: rgba(255, 255, 255, .06) !important;
+        border-color: rgba(255, 255, 255, .32);
     }}
     [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
-        background:
-            radial-gradient(circle at 8% 10%, rgba(255, 255, 255, .28), transparent 62%),
-            radial-gradient(circle at 92% 90%, rgba(255, 255, 255, .14), transparent 62%),
-            rgba(255, 255, 255, .08);
-        border-color: rgba(255, 255, 255, .52);
-        box-shadow:
-            0 8px 24px rgba(0, 0, 0, .15),
-            inset 0 1.5px 0 rgba(255, 255, 255, .44),
-            inset 0 -1px 8px rgba(255, 255, 255, .14);
+        background: rgba(255, 107, 139, .18) !important;
+        border-color: rgba(255, 134, 164, .65);
+        box-shadow: none !important;
     }}
 
     .block-container {{
         max-width: 1580px;
         padding-top: .85rem;
         padding-bottom: 2.5rem;
+        background: transparent !important;
     }}
 
     h1, h2, h3 {{
@@ -447,7 +413,7 @@ st.markdown(
         color: #f8f9ff;
         margin-top: 0;
         line-height: 1.15;
-        text-shadow: 0 2px 18px rgba(0, 0, 0, .75);
+        text-shadow: 0 2px 18px rgba(0, 0, 0, .8);
     }}
 
     .eyebrow {{
@@ -458,36 +424,26 @@ st.markdown(
         text-transform: uppercase;
         margin: 0 0 .35rem 0;
         line-height: 1.3;
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .75);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .8);
     }}
 
-    /* High-Transparency Liquid Glass Hero Banner with Corner Refraction */
+    /* Borderless Hero Header directly over the background */
     .hero-layout {{
-        min-height: 295px;
+        min-height: 250px;
         margin: 0 0 1.05rem;
-        padding: 2.1rem 2.4rem;
-        border: 1px solid var(--glass-border);
-        border-radius: 28px;
+        padding: 1.6rem 1.2rem;
+        border: none !important;
+        border-radius: 0 !important;
         position: relative;
-        overflow: hidden;
         display: flex;
         align-items: center;
-        background:
-            radial-gradient(circle at 2% 4%, var(--glass-refract-tl), transparent 42%),
-            radial-gradient(circle at 98% 6%, var(--glass-refract-tr), transparent 40%),
-            radial-gradient(circle at 96% 96%, var(--glass-refract-br), transparent 44%),
-            linear-gradient(105deg, rgba(255, 255, 255, .02), rgba(255, 255, 255, .003));
-        box-shadow:
-            0 20px 60px rgba(0, 0, 0, .12),
-            inset 0 1.5px 0 var(--glass-rim),
-            inset 0 -1px 0 rgba(255, 255, 255, .18),
-            inset 14px 14px 28px rgba(255, 255, 255, .05),
-            inset -14px -14px 28px rgba(255, 255, 255, .04);
-        backdrop-filter: blur(3.5px) saturate(145%);
-        -webkit-backdrop-filter: blur(3.5px) saturate(145%);
+        background: transparent !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
     }}
     .hero-copy {{
-        max-width: 52%;
+        max-width: 56%;
         position: relative;
         z-index: 1;
         text-align: left;
@@ -500,7 +456,7 @@ st.markdown(
         text-transform: uppercase;
         margin: 0;
         line-height: 1.3;
-        text-shadow: 0 2px 14px rgba(0, 0, 0, .78);
+        text-shadow: 0 2px 14px rgba(0, 0, 0, .85);
     }}
     .hero-layout h1 {{
         font-size: clamp(2.55rem, 4.9vw, 3.9rem);
@@ -508,7 +464,7 @@ st.markdown(
         letter-spacing: -.04em;
         margin: .55rem 0 .65rem;
         text-align: left;
-        text-shadow: 0 4px 30px rgba(0, 0, 0, .78);
+        text-shadow: 0 4px 30px rgba(0, 0, 0, .85);
     }}
     .hero-layout h1 span {{
         color: #ff7e9c;
@@ -519,49 +475,35 @@ st.markdown(
         line-height: 1.48;
         margin: 0 0 .45rem;
         text-align: left;
-        text-shadow: 0 2px 20px rgba(0, 0, 0, .78);
+        text-shadow: 0 2px 20px rgba(0, 0, 0, .85);
     }}
     .hero-note {{
         display: inline-block;
         margin-top: .65rem;
-        padding: .56rem 1.2rem;
-        border: 1px solid rgba(255, 255, 255, .38);
+        padding: .5rem 1.1rem;
+        border: 1px solid rgba(255, 255, 255, .34);
         border-radius: 999px;
         color: #fff;
-        background:
-            radial-gradient(circle at 10% 15%, rgba(255, 255, 255, .24), transparent 62%),
-            radial-gradient(circle at 90% 85%, rgba(255, 255, 255, .12), transparent 62%),
-            rgba(255, 255, 255, .005);
-        box-shadow:
-            inset 0 1.5px 0 rgba(255, 255, 255, .36),
-            inset 0 -1px 6px rgba(255, 255, 255, .12);
-        backdrop-filter: blur(5px);
-        -webkit-backdrop-filter: blur(5px);
+        background: transparent !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
         font-size: .7rem;
         font-weight: 600;
         letter-spacing: .10em;
         line-height: 1.2;
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .75);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .8);
     }}
 
-    /* High-Transparency Liquid Glass Form Container */
+    /* Form without backdrop blur or heavy drop shadow */
     div[data-testid="stForm"] {{
-        padding: 1.35rem 1.45rem 1.15rem;
-        border-radius: 28px !important;
-        background:
-            radial-gradient(circle at 2% 2%, var(--glass-refract-tl), transparent 44%),
-            radial-gradient(circle at 98% 4%, var(--glass-refract-tr), transparent 40%),
-            radial-gradient(circle at 98% 98%, var(--glass-refract-br), transparent 44%),
-            linear-gradient(145deg, rgba(255, 255, 255, .015), rgba(10, 13, 24, .035)) !important;
-        border: 1px solid var(--glass-border) !important;
-        box-shadow:
-            0 20px 52px rgba(0, 0, 0, .12),
-            inset 0 1.5px 0 var(--glass-rim),
-            inset 0 -1px 0 rgba(255, 255, 255, .16),
-            inset 12px 12px 24px rgba(255, 255, 255, .045),
-            inset -12px -12px 24px rgba(255, 255, 255, .035) !important;
-        backdrop-filter: blur(6px) saturate(145%) !important;
-        -webkit-backdrop-filter: blur(6px) saturate(145%) !important;
+        padding: 1.1rem 1.2rem;
+        border-radius: 18px !important;
+        background: rgba(8, 12, 24, 0.45) !important;
+        border: 1px solid rgba(255, 255, 255, .18) !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
     }}
 
     .form-card-header {{
@@ -570,24 +512,19 @@ st.markdown(
         gap: .85rem;
         margin: 0 0 .85rem 0;
         padding-bottom: .75rem;
-        border-bottom: 1px solid rgba(255, 255, 255, .16);
+        border-bottom: 1px solid rgba(255, 255, 255, .14);
     }}
     .form-card-icon {{
-        width: 42px;
-        height: 42px;
-        border-radius: 15px;
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        background:
-            radial-gradient(circle at 15% 15%, rgba(255, 255, 255, .26), transparent 68%),
-            radial-gradient(circle at 85% 85%, rgba(255, 255, 255, .12), transparent 68%),
-            rgba(255, 255, 255, .005);
-        border: 1px solid rgba(255, 255, 255, .32);
-        box-shadow:
-            inset 0 1.5px 0 rgba(255, 255, 255, .36),
-            inset 0 -1px 6px rgba(255, 255, 255, .10);
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, .24);
+        box-shadow: none;
         color: #f8f9ff;
     }}
     .form-card-title {{
@@ -598,7 +535,7 @@ st.markdown(
         margin: 0;
         line-height: 1.2;
         text-align: left;
-        text-shadow: 0 2px 16px rgba(0, 0, 0, .75);
+        text-shadow: 0 2px 16px rgba(0, 0, 0, .8);
     }}
     .form-card-sub {{
         font-size: .8rem;
@@ -606,7 +543,7 @@ st.markdown(
         margin: .15rem 0 0 0;
         line-height: 1.35;
         text-align: left;
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .75);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .8);
     }}
 
     /* Aligned Field Labels with Inline Icons */
@@ -621,7 +558,7 @@ st.markdown(
         padding: 0;
         line-height: 1.3;
         text-align: left;
-        text-shadow: 0 1px 14px rgba(0, 0, 0, .78);
+        text-shadow: 0 1px 14px rgba(0, 0, 0, .8);
     }}
     .field-label svg {{
         width: 14px;
@@ -630,7 +567,7 @@ st.markdown(
         flex-shrink: 0;
     }}
 
-    /* Darker Liquid Glass Entry Boxes */
+    /* Clean Input Boxes without backdrop blur */
     div[data-testid="stNumberInput"] > div,
     div[data-testid="stNumberInput"] > div > div,
     div[data-testid="stTextInput"] > div,
@@ -640,17 +577,12 @@ st.markdown(
     div[data-baseweb="input"],
     div[data-baseweb="base-input"],
     div[data-baseweb="select"] > div {{
-        background:
-            radial-gradient(circle at 8% 12%, rgba(255, 255, 255, .11), transparent 60%),
-            rgba(14, 18, 34, .18) !important;
+        background: rgba(10, 14, 28, 0.55) !important;
         border: 1px solid rgba(255, 255, 255, .20) !important;
-        border-radius: 18px !important;
-        box-shadow:
-            0 6px 20px rgba(0, 0, 0, .12),
-            inset 0 1px 0 rgba(255, 255, 255, .24),
-            inset 6px 6px 14px rgba(255, 255, 255, .02) !important;
-        backdrop-filter: blur(8px) saturate(145%) !important;
-        -webkit-backdrop-filter: blur(8px) saturate(145%) !important;
+        border-radius: 14px !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
     }}
     div[data-testid="stNumberInput"] input,
     div[data-testid="stTextInput"] input,
@@ -666,7 +598,6 @@ st.markdown(
         text-align: left;
         border: none !important;
         box-shadow: none !important;
-        text-shadow: 0 1px 10px rgba(0, 0, 0, .68);
     }}
     div[data-testid="stNumberInput"] input::placeholder,
     div[data-testid="stTextInput"] input::placeholder {{
@@ -684,18 +615,16 @@ st.markdown(
     div[data-testid="stSelectbox"] > div > div:focus-within,
     div[data-baseweb="input"]:focus-within,
     div[data-baseweb="select"] > div:focus-within {{
-        border-color: rgba(255, 134, 164, .65) !important;
-        box-shadow:
-            0 0 0 2px rgba(255, 107, 139, .18),
-            inset 0 1px 0 rgba(255, 255, 255, .30) !important;
+        border-color: rgba(255, 134, 164, .75) !important;
+        box-shadow: none !important;
     }}
     ul[data-baseweb="menu"],
     div[data-baseweb="popover"] > div {{
-        background: rgba(14, 18, 34, .82) !important;
+        background: rgba(14, 18, 34, .95) !important;
         border: 1px solid rgba(255, 255, 255, .22) !important;
-        border-radius: 18px !important;
-        backdrop-filter: blur(12px) saturate(145%) !important;
-        -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+        border-radius: 14px !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
     }}
     li[role="option"] {{
         background: transparent !important;
@@ -706,39 +635,32 @@ st.markdown(
         background: rgba(255, 107, 139, .24) !important;
     }}
 
-    /* High-Transparency Liquid Glass Right Column Cards with Corner Refraction */
+    /* Clean Right Column Sections without blur boxes */
     .side-glass-card {{
-        border: 1px solid var(--glass-border);
-        border-radius: 26px;
-        padding: 1.15rem 1.25rem;
-        margin: 0 0 .9rem;
+        border: none !important;
+        border-left: 2px solid rgba(255, 255, 255, .24) !important;
+        border-radius: 0 !important;
+        padding: .4rem 0 .4rem 1rem;
+        margin: 0 0 1.1rem;
         text-align: left;
-        background:
-            radial-gradient(circle at 4% 4%, var(--glass-refract-tl), transparent 46%),
-            radial-gradient(circle at 96% 96%, var(--glass-refract-br), transparent 46%),
-            linear-gradient(145deg, rgba(255, 255, 255, .015), rgba(10, 13, 24, .035));
-        box-shadow:
-            0 18px 44px rgba(0, 0, 0, .12),
-            inset 0 1.5px 0 var(--glass-rim),
-            inset 0 -1px 0 rgba(255, 255, 255, .16),
-            inset 10px 10px 20px rgba(255, 255, 255, .04),
-            inset -10px -10px 20px rgba(255, 255, 255, .03);
-        backdrop-filter: blur(6px) saturate(145%);
-        -webkit-backdrop-filter: blur(6px) saturate(145%);
+        background: transparent !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
     }}
     .side-card-title {{
         color: #fff;
         font-family: 'Space Grotesk', sans-serif;
         font-weight: 700;
         font-size: 1rem;
-        margin: 0 0 .55rem 0;
+        margin: 0 0 .45rem 0;
         padding: 0;
         line-height: 1.3;
         display: flex;
         align-items: center;
         gap: .45rem;
         text-align: left;
-        text-shadow: 0 2px 14px rgba(0, 0, 0, .76);
+        text-shadow: 0 2px 14px rgba(0, 0, 0, .8);
     }}
     .side-glass-card p {{
         color: #f6f8ff;
@@ -747,17 +669,17 @@ st.markdown(
         margin: 0;
         padding: 0;
         text-align: left;
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .76);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .8);
     }}
     .side-card-foot {{
         color: var(--muted);
         font-size: .74rem;
-        margin: .75rem 0 0 0;
-        padding-top: .55rem;
+        margin: .55rem 0 0 0;
+        padding-top: .45rem;
         line-height: 1.35;
         text-align: left;
-        border-top: 1px solid rgba(255, 255, 255, .16);
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
+        border-top: 1px solid rgba(255, 255, 255, .14);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .8);
     }}
     .side-glass-card ul {{
         list-style-position: outside;
@@ -767,7 +689,7 @@ st.markdown(
         font-size: .82rem;
         line-height: 1.75;
         text-align: left;
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .76);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .8);
     }}
     .side-glass-card li {{
         margin: 0;
@@ -777,29 +699,20 @@ st.markdown(
         color: #ffffff;
     }}
     .side-glass-card.warning {{
-        border-color: rgba(255, 255, 255, .34);
+        border-left-color: #ff9cb2 !important;
     }}
 
-    /* High-Transparency Liquid Glass Panels, Stats, Metrics & Expanders */
+    /* Clean Panels & Stats without backdrop-filter boxes */
     .panel, .stat, div[data-testid="stMetric"], div[data-testid="stExpander"] {{
-        border-radius: 26px !important;
-        background:
-            radial-gradient(circle at 4% 4%, var(--glass-refract-tl), transparent 46%),
-            radial-gradient(circle at 96% 96%, var(--glass-refract-br), transparent 46%),
-            linear-gradient(145deg, rgba(255, 255, 255, .015), rgba(10, 13, 24, .035)) !important;
-        border: 1px solid var(--glass-border) !important;
-        box-shadow:
-            0 16px 42px rgba(0, 0, 0, .12),
-            inset 0 1.5px 0 var(--glass-rim),
-            inset 0 -1px 0 rgba(255, 255, 255, .16),
-            inset 10px 10px 20px rgba(255, 255, 255, .04),
-            inset -10px -10px 20px rgba(255, 255, 255, .03) !important;
-        backdrop-filter: blur(6px) saturate(145%) !important;
-        -webkit-backdrop-filter: blur(6px) saturate(145%) !important;
+        border-radius: 18px !important;
+        background: rgba(8, 12, 24, 0.45) !important;
+        border: 1px solid rgba(255, 255, 255, .16) !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
     }}
     .panel {{
-        border-radius: 26px;
-        padding: 1.2rem 1.35rem;
+        padding: 1.1rem 1.25rem;
         margin: 0 0 1rem 0;
         text-align: left;
     }}
@@ -811,7 +724,7 @@ st.markdown(
         padding: 0;
         line-height: 1.3;
         text-align: left;
-        text-shadow: 0 1px 14px rgba(0, 0, 0, .76);
+        text-shadow: 0 1px 14px rgba(0, 0, 0, .8);
     }}
     .panel-sub {{
         color: var(--muted) !important;
@@ -820,10 +733,9 @@ st.markdown(
         padding: 0;
         line-height: 1.45;
         text-align: left;
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .8);
     }}
     .stat {{
-        border-radius: 24px !important;
         padding: 1rem 1.15rem;
         min-height: 108px;
         text-align: left;
@@ -841,7 +753,7 @@ st.markdown(
         padding: 0;
         line-height: 1.3;
         text-align: left;
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .8);
     }}
     .stat-value {{
         color: #fff;
@@ -852,7 +764,7 @@ st.markdown(
         padding: 0;
         line-height: 1.15;
         text-align: left;
-        text-shadow: 0 2px 16px rgba(0, 0, 0, .76);
+        text-shadow: 0 2px 16px rgba(0, 0, 0, .8);
     }}
     .stat-note {{
         color: var(--muted) !important;
@@ -861,7 +773,7 @@ st.markdown(
         padding: 0;
         line-height: 1.35;
         text-align: left;
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .8);
     }}
 
     div[data-testid="stMetric"] {{
@@ -873,65 +785,51 @@ st.markdown(
     }}
 
     .disclaimer {{
-        border: 1px solid var(--glass-border);
-        border-left: 3px solid rgba(255, 255, 255, .65);
-        border-radius: 22px;
-        background:
-            radial-gradient(circle at 4% 12%, rgba(255, 255, 255, .16), transparent 58%),
-            radial-gradient(circle at 96% 88%, rgba(255, 255, 255, .10), transparent 58%),
-            rgba(255, 255, 255, .005);
+        border: 1px solid rgba(255, 255, 255, .18);
+        border-left: 3px solid #ff9cb2;
+        border-radius: 14px;
+        background: rgba(8, 12, 24, 0.45);
         color: #f8f9ff;
         padding: .85rem 1.05rem;
         font-size: .83rem;
         line-height: 1.5;
         margin: .8rem 0 1.2rem;
         text-align: left;
-        box-shadow:
-            inset 0 1.5px 0 rgba(255, 255, 255, .30),
-            inset 0 -1px 6px rgba(255, 255, 255, .10);
-        backdrop-filter: blur(5px);
-        -webkit-backdrop-filter: blur(5px);
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
+        box-shadow: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .8);
     }}
 
-    /* Translucent Liquid Glass Pill Buttons with Corner Refraction */
+    /* Clean Buttons without backdrop blur */
     div.stButton > button,
     div[data-testid="stFormSubmitButton"] button,
     div[data-testid="stDownloadButton"] > button {{
-        min-height: 2.85rem;
+        min-height: 2.75rem;
         border-radius: 999px !important;
-        border: 1px solid rgba(255, 255, 255, .44) !important;
-        background:
-            radial-gradient(circle at 12% 15%, rgba(255, 255, 255, .28), transparent 62%),
-            radial-gradient(circle at 88% 85%, rgba(255, 255, 255, .14), transparent 62%),
-            linear-gradient(100deg, rgba(255, 107, 139, .34), rgba(190, 68, 106, .30)) !important;
+        border: 1px solid rgba(255, 134, 164, .65) !important;
+        background: rgba(210, 65, 105, 0.78) !important;
         color: #fff !important;
         font-weight: 700;
-        font-size: .9rem;
+        font-size: .88rem;
         letter-spacing: .01em;
-        padding: .6rem 1.4rem;
-        box-shadow:
-            0 10px 28px rgba(0, 0, 0, .14),
-            inset 0 1.5px 0 rgba(255, 255, 255, .42),
-            inset 0 -1px 7px rgba(255, 255, 255, .14) !important;
-        backdrop-filter: blur(6px) saturate(145%) !important;
-        -webkit-backdrop-filter: blur(6px) saturate(145%) !important;
-        transition: transform .18s ease, filter .18s ease, box-shadow .18s ease;
+        padding: .55rem 1.3rem;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        transition: background .15s ease, transform .15s ease;
     }}
     div.stButton > button:hover,
     div[data-testid="stFormSubmitButton"] button:hover,
     div[data-testid="stDownloadButton"] > button:hover {{
-        filter: brightness(1.08);
+        background: rgba(230, 75, 118, 0.92) !important;
         transform: translateY(-1px);
-        box-shadow:
-            0 12px 32px rgba(0, 0, 0, .20),
-            inset 0 1.5px 0 rgba(255, 255, 255, .50) !important;
+        box-shadow: none !important;
     }}
 
-    /* Compact Glass Buttons Inside Left Sidebar */
     [data-testid="stSidebar"] div[data-testid="stDownloadButton"] > button,
     [data-testid="stSidebar"] div.stButton > button {{
-        min-height: 2.35rem;
+        min-height: 2.3rem;
         font-size: .8rem;
         padding: .45rem .95rem;
     }}
@@ -953,23 +851,19 @@ st.markdown(
         display: flex;
         align-items: center;
         justify-content: center;
-        background: conic-gradient(#ff6b8b var(--pct), rgba(255, 255, 255, .14) 0);
+        background: conic-gradient(#ff6b8b var(--pct), rgba(255, 255, 255, .18) 0);
         position: relative;
-        box-shadow: 0 0 36px rgba(0, 0, 0, .14);
+        box-shadow: none;
     }}
     .gauge:before {{
         content: "";
         position: absolute;
         inset: 13px;
         border-radius: 50%;
-        background:
-            radial-gradient(circle at 18% 16%, rgba(255, 255, 255, .20), transparent 65%),
-            rgba(255, 255, 255, .01);
-        border: 1px solid rgba(255, 255, 255, .32);
-        box-shadow:
-            inset 0 1.5px 0 rgba(255, 255, 255, .34),
-            inset 0 -1px 8px rgba(255, 255, 255, .12);
-        backdrop-filter: blur(6px);
+        background: rgba(10, 14, 28, 0.85);
+        border: 1px solid rgba(255, 255, 255, .2);
+        box-shadow: none;
+        backdrop-filter: none;
     }}
     .gauge-inner {{
         position: relative;
@@ -981,7 +875,7 @@ st.markdown(
         font-size: 2.35rem;
         font-weight: 700;
         line-height: 1.1;
-        text-shadow: 0 2px 16px rgba(0, 0, 0, .76);
+        text-shadow: 0 2px 16px rgba(0, 0, 0, .8);
     }}
     .gauge-caption {{
         color: var(--muted);
@@ -989,7 +883,7 @@ st.markdown(
         letter-spacing: .12em;
         text-transform: uppercase;
         margin-top: .32rem;
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .8);
     }}
 
     .small-muted {{
@@ -999,49 +893,41 @@ st.markdown(
         padding: 0;
         line-height: 1.4;
         text-align: left;
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .8);
     }}
     .side-download-note {{
         color: #f8f9ff !important;
         font-size: .78rem;
         line-height: 1.45;
         margin: .2rem 0 .55rem 0;
-        padding: .65rem .75rem;
-        border-radius: 18px;
-        border: 1px solid rgba(255, 255, 255, .22);
-        background:
-            radial-gradient(circle at 8% 12%, rgba(255, 255, 255, .16), transparent 60%),
-            rgba(255, 255, 255, .005);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26);
+        padding: .6rem .75rem;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, .16);
+        background: rgba(8, 12, 24, 0.45);
+        box-shadow: none;
+        backdrop-filter: none;
         text-align: left;
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .75);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .8);
     }}
     .inner-page-head {{
         padding: .45rem 0 .9rem;
         text-align: left;
     }}
 
-    /* Translucent Refracting Alerts */
     div[data-testid="stAlert"],
     div[data-testid="stAlert"] > div {{
-        border-radius: 22px !important;
-        background:
-            radial-gradient(circle at 5% 12%, rgba(255, 255, 255, .18), transparent 56%),
-            radial-gradient(circle at 95% 88%, rgba(255, 255, 255, .10), transparent 56%),
-            rgba(255, 255, 255, .005) !important;
-        border: 1px solid rgba(255, 255, 255, .30) !important;
-        box-shadow:
-            0 10px 26px rgba(0, 0, 0, .10),
-            inset 0 1.5px 0 rgba(255, 255, 255, .34),
-            inset 0 -1px 7px rgba(255, 255, 255, .12) !important;
-        backdrop-filter: blur(6px) saturate(145%) !important;
-        -webkit-backdrop-filter: blur(6px) saturate(145%) !important;
+        border-radius: 14px !important;
+        background: rgba(10, 14, 28, 0.72) !important;
+        border: 1px solid rgba(255, 255, 255, .20) !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
     }}
     div[data-testid="stAlert"] p,
     div[data-testid="stAlert"] span {{
         color: #f8f9ff !important;
         text-align: left !important;
-        text-shadow: 0 1px 12px rgba(0, 0, 0, .74);
+        text-shadow: 0 1px 12px rgba(0, 0, 0, .8);
     }}
 
     button:focus-visible, input:focus-visible, select:focus-visible {{
@@ -1054,17 +940,10 @@ st.markdown(
     }}
     @media (max-width: 760px) {{
         .hero-copy {{ max-width: 100%; }}
-        .hero-layout {{ padding: 1.4rem; min-height: 255px; }}
+        .hero-layout {{ padding: 1.2rem .5rem; min-height: 220px; }}
         .block-container {{ padding-left: 1rem; padding-right: 1rem; }}
         .orange-top-logo {{ top: 3.3rem; right: .85rem; }}
         .orange-top-logo img, .orange-top-logo svg {{ width: 48px; height: 48px; }}
-    }}
-    @media (prefers-reduced-transparency: reduce) {{
-        .hero-layout, .panel, .stat, [data-testid="stSidebar"], div[data-testid="stForm"], div[data-testid="stExpander"], div[data-testid="stAlert"] {{
-            backdrop-filter: none;
-            -webkit-backdrop-filter: none;
-            background: rgba(13, 19, 35, .96) !important;
-        }}
     }}
 
     footer {{ visibility: hidden; }}
@@ -1406,10 +1285,10 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
             field_label("user", "Age (Years)")
             age = st.number_input(
                 "Age (Years)",
-                1,
-                120,
-                float(fi.get("age", 54.0)),
-                1.0,
+                min_value=1,
+                max_value=120,
+                value=int(round(float(fi.get("age", 54)))),
+                step=1,
                 key=f"age_{form_key}_{seed}",
                 label_visibility="collapsed",
             )
@@ -1432,10 +1311,10 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
             field_label("drop", "Serum Cholesterol")
             chol = st.number_input(
                 "Serum Cholesterol",
-                80,
-                700,
-                float(fi.get("chol", 240.0)),
-                1.0,
+                min_value=80,
+                max_value=700,
+                value=int(round(float(fi.get("chol", 240)))),
+                step=1,
                 key=f"chol_{form_key}_{seed}",
                 label_visibility="collapsed",
             )
@@ -1507,10 +1386,10 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
             field_label("pulse", "Resting Blood Pressure")
             trestbps = st.number_input(
                 "Resting Blood Pressure",
-                50,
-                260,
-                float(fi.get("trestbps", 130.0)),
-                1.0,
+                min_value=50,
+                max_value=260,
+                value=int(round(float(fi.get("trestbps", 130)))),
+                step=1,
                 key=f"trestbps_{form_key}_{seed}",
                 label_visibility="collapsed",
             )
@@ -1528,10 +1407,10 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
             field_label("heart", "Max Heart Rate")
             thalach = st.number_input(
                 "Max Heart Rate",
-                40,
-                250,
-                float(fi.get("thalach", 150.0)),
-                1.0,
+                min_value=40,
+                max_value=250,
+                value=int(round(float(fi.get("thalach", 150)))),
+                step=1,
                 key=f"thalach_{form_key}_{seed}",
                 label_visibility="collapsed",
             )
@@ -1539,10 +1418,10 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
             field_label("trend", "ST Depression (Oldpeak)")
             oldpeak = st.number_input(
                 "ST Depression (Oldpeak)",
-                0.0,
-                10.0,
-                float(fi.get("oldpeak", 1.0)),
-                0.1,
+                min_value=0.0,
+                max_value=10.0,
+                value=float(fi.get("oldpeak", 1.0)),
+                step=0.1,
                 key=f"oldpeak_{form_key}_{seed}",
                 label_visibility="collapsed",
             )
@@ -1563,14 +1442,14 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
         clean_name = user_name.strip() if user_name and user_name.strip() else "Anonymous User"
         st.session_state["user_name"] = clean_name
         values = {
-            "age": float(age if age is not None else 54.0),
+            "age": float(age if age is not None else 54),
             "sex": float(sex),
             "cp": float(cp),
-            "trestbps": float(trestbps if trestbps is not None else 130.0),
-            "chol": float(chol if chol is not None else 240.0),
+            "trestbps": float(trestbps if trestbps is not None else 130),
+            "chol": float(chol if chol is not None else 240),
             "fbs": float(fbs),
             "restecg": float(restecg),
-            "thalach": float(thalach if thalach is not None else 150.0),
+            "thalach": float(thalach if thalach is not None else 150),
             "exang": float(exang),
             "oldpeak": float(oldpeak if oldpeak is not None else 1.0),
             "slope": float(slope),
