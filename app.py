@@ -22,13 +22,6 @@ st.set_page_config(
 
 MODEL_PATH = "heart_model.pkcls"
 
-st.session_state.setdefault("active_page", "Overview")
-st.session_state.setdefault("go_to_assessment", False)
-
-if st.session_state["go_to_assessment"]:
-    st.session_state["active_page"] = "Patient assessment"
-    st.session_state["go_to_assessment"] = False
-
 # ------------------------------ Styling ------------------------------
 st.markdown(
     """
@@ -247,7 +240,6 @@ with st.sidebar:
     page = st.radio(
         "WORKSPACE",
         ["Overview", "Patient assessment", "Prediction analytics", "Model information"],
-        key="active_page",
         label_visibility="visible",
     )
     st.write("")
@@ -307,7 +299,7 @@ if page == "Overview":
         st.markdown('<div class="panel"><div class="panel-title">Quick start</div><div class="panel-sub">Ready to explore a sample prediction?</div>', unsafe_allow_html=True)
         st.write("Open **Patient assessment** from the sidebar to enter the 13 model inputs.")
         if st.button("Open patient assessment", use_container_width=True):
-            st.session_state["go_to_assessment"] = True
+            st.session_state["navigate_assessment"] = True
             st.rerun()
         st.markdown("</div>", unsafe_allow_html=True)
     st.markdown("### Model workflow")
