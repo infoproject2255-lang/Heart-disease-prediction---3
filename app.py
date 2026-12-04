@@ -1,8 +1,10 @@
 import base64
+import json
 import math
 import os
 import pickle
 import re
+from datetime import datetime
 
 import numpy as np
 import Orange
@@ -621,9 +623,10 @@ st.markdown(
         text-shadow: 0 1px 12px rgba(0, 0, 0, .65);
     }}
 
-    /* Translucent Refracting Pill Gradient Buttons */
+    /* Translucent Refracting Pill Gradient Buttons & Download Buttons */
     div.stButton > button,
-    div[data-testid="stFormSubmitButton"] button {{
+    div[data-testid="stFormSubmitButton"] button,
+    div[data-testid="stDownloadButton"] > button {{
         min-height: 2.95rem;
         border-radius: 999px !important;
         border: 1px solid rgba(255, 224, 236, .48) !important;
@@ -644,7 +647,8 @@ st.markdown(
         transition: transform .18s ease, filter .18s ease, box-shadow .18s ease;
     }}
     div.stButton > button:hover,
-    div[data-testid="stFormSubmitButton"] button:hover {{
+    div[data-testid="stFormSubmitButton"] button:hover,
+    div[data-testid="stDownloadButton"] > button:hover {{
         filter: brightness(1.08);
         transform: translateY(-1px);
         box-shadow:
@@ -870,6 +874,83 @@ def predict_heart_disease_prob(orange_model, values_map: dict):
     return probability, neg_probability, list(probs), pos_idx, row
 
 
+def build_summary_exports(result: dict) -> tuple[str, str, str]:
+    subject_label = result.get("user_name") or "Anonymous User"
+    prob = float(result["prob"])
+    neg_prob = float(result["neg_prob"])
+    p = min(max(prob, 1e-12), 1 - 1e-12)
+    logit = math.log(p / (1 - p))
+    generated_at = result.get("timestamp") or datetime.now().isoformat(timespec="seconds")
+    slug = re.sub(r"[^a-z0-9]+", "_", subject_label.lower()).strip("_") or "user"
+
+    payload = {
+        "app": "HeartIQ | Cardiovascular Risk Analytics",
+        "disclaimer": "Educational demonstration only. Not a clinical diagnosis or personal medical advice.",
+        "generated_at": generated_at,
+        "user_name": subject_label,
+        "probabilities": {
+            "target_class_1": round(prob, 6),
+            "target_class_1_percent": round(prob * 100, 2),
+            "non_target_class_0": round(neg_prob, 6),
+            "non_target_class_0_percent": round(neg_prob * 100, 2),
+        },
+        "logit": round(logit, 6),
+        "raw_probs": [round(float(x), 6) for x in result.get("raw_probs", [])],
+        "clinical_inputs": result.get("values", {}),
+        "mapped_orange_vector": result.get("mapped_row", []),
+    }
+    json_str = json.dumps(payload, indent=2)
+
+    lines = [
+        "============================================================",
+        "HeartIQ | Cardiovascular Risk Analytics — Prediction Summary",
+        "============================================================",
+        f"Generated At       : {generated_at}",
+        f"User Name          : {subject_label}",
+        f"Target Class (1)   : {prob * 100:.2f}%",
+        f"Non-Target Class(0): {neg_prob * 100:.2f}%",
+        f"Log-Odds (Logit)   : {logit:.5f}",
+        "",
+        "Submitted Clinical Inputs:",
+        "------------------------------------------------------------",
+    ]
+    for k, v in result.get("values", {}).items():
+        lines.append(f"  {k:<12}: {v}")
+    lines.extend([
+        "",
+        "Mapped Orange Vector:",
+        f"  {result.get('mapped_row', [])}",
+        "",
+        "Disclaimer: Educational demonstration only. Not a clinical diagnosis.",
+        "============================================================",
+    ])
+    txt_str = "\n".join(lines)
+    return txt_str, json_str, f"heartiq_summary_{slug}"
+
+
+def render_download_actions(result: dict, key_prefix: str):
+    txt_str, json_str, file_stem = build_summary_exports(result)
+    d1, d2 = st.columns(2, gap="small")
+    with d1:
+        st.download_button(
+            label="Download TXT Summary",
+            data=txt_str,
+            file_name=f"{file_stem}.txt",
+            mime="text/plain",
+            key=f"{key_prefix}_txt",
+            use_container_width=True,
+        )
+    with d2:
+        st.download_button(
+            label="Download JSON Summary",
+            data=json_str,
+            file_name=f"{file_stem}.json",
+            mime="application/json",
+            key=f"{key_prefix}_json",
+            use_container_width=True,
+        )
+
+
 def render_patient_assessment(model, form_key: str = "patient_profile_form", standalone: bool = False):
     if standalone:
         st.markdown('<div class="eyebrow">WORKSPACE / PATIENT ASSESSMENT</div>', unsafe_allow_html=True)
@@ -1023,6 +1104,7 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
             prob, neg_prob, raw_probs, pos_idx, mapped_row = predict_heart_disease_prob(model, values)
             st.session_state["last_prediction"] = {
                 "user_name": clean_name,
+                "timestamp": datetime.now().isoformat(timespec="seconds"),
                 "prob": prob,
                 "neg_prob": neg_prob,
                 "raw_probs": raw_probs,
@@ -1058,6 +1140,9 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
             st.metric("Non-target class (0)", f'{result["neg_prob"] * 100:.1f}%')
             st.progress(min(max(result["neg_prob"], 0.0), 1.0))
             st.markdown("</div>", unsafe_allow_html=True)
+
+        render_download_actions(result, key_prefix=f"dl_{form_key}")
+        st.write("")
         st.caption(
             "These percentages describe the model's output classes; they should not be interpreted as a clinical diagnosis or personal medical risk."
         )
@@ -1182,6 +1267,8 @@ elif page == "Prediction analytics":
         logit = math.log(p / (1 - p))
 
         st.markdown(f'<div class="panel-sub">Latest assessment for <b>{subject_label}</b></div>', unsafe_allow_html=True)
+        render_download_actions(result, key_prefix="dl_analytics")
+        st.write("")
 
         m1, m2, m3 = st.columns(3)
         with m1:
