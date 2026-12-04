@@ -34,29 +34,46 @@ if st.session_state.get("go_to_assessment"):
 
 
 @st.cache_data
-def load_background_png_uri() -> str | None:
-    png_path = os.path.join(BASE_DIR, "background.png")
-    if os.path.exists(png_path) and os.path.isfile(png_path):
-        with open(png_path, "rb") as f:
-            raw = f.read()
-        if len(raw) > 0:
-            encoded = base64.b64encode(raw).decode("ascii")
-            return f"data:image/png;base64,{encoded}"
-    return None
+def load_background_png_uri() -> tuple[str | None, str]:
+    candidates = [
+        os.path.join(BASE_DIR, "background.png"),
+        os.path.join(BASE_DIR, "Background.png"),
+        os.path.join(BASE_DIR, "background.jpg"),
+        os.path.join(BASE_DIR, "background.jpeg"),
+        os.path.join(BASE_DIR, "background.webp"),
+        os.path.join(BASE_DIR, "assets", "bg.png"),
+        os.path.join(BASE_DIR, "assets", "bg.jpg"),
+    ]
+    for path in candidates:
+        if os.path.exists(path) and os.path.isfile(path):
+            ext = os.path.splitext(path)[1].lower()
+            if ext in (".jpg", ".jpeg"):
+                mime = "image/jpeg"
+            elif ext == ".webp":
+                mime = "image/webp"
+            else:
+                mime = "image/png"
+            with open(path, "rb") as f:
+                raw = f.read()
+            if len(raw) > 100 and not raw.lstrip().startswith((b"<", b"import ", b"from ")):
+                encoded = base64.b64encode(raw).decode("ascii")
+                rel_name = os.path.relpath(path, BASE_DIR)
+                return f"data:{mime};base64,{encoded}", f"BG: {rel_name} ({len(raw) // 1024} KB)"
+    return None, "BG: fallback (file not found)"
 
 
-bg_uri = load_background_png_uri()
+bg_uri, bg_status = load_background_png_uri()
 
 if bg_uri:
-    app_bg_layer = (
-        f'linear-gradient(90deg, rgba(6, 9, 22, .58) 0%, rgba(10, 12, 28, .24) 48%, rgba(8, 10, 24, .12) 100%), '
-        f'url("{bg_uri}") center center / cover fixed no-repeat'
+    backdrop_css_bg = (
+        f'linear-gradient(90deg, rgba(6, 9, 22, .56) 0%, rgba(10, 12, 28, .22) 48%, rgba(8, 10, 24, .10) 100%), '
+        f'url("{bg_uri}") center center / cover no-repeat'
     )
 else:
     # Anatomical human-heart illustration by Patrick J. Lynch, CC BY 2.5.
-    app_bg_layer = (
-        'linear-gradient(90deg, rgba(6, 9, 22, .68) 0%, rgba(10, 12, 28, .36) 48%, rgba(8, 10, 24, .22) 100%), '
-        'url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg") 72% 38% / cover fixed no-repeat'
+    backdrop_css_bg = (
+        'linear-gradient(90deg, rgba(6, 9, 22, .66) 0%, rgba(10, 12, 28, .34) 48%, rgba(8, 10, 24, .20) 100%), '
+        'url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg") 72% 38% / cover no-repeat'
     )
 
 # ------------------------------ Liquid Glass Styling ------------------------------
@@ -79,10 +96,29 @@ st.markdown(
         font-family: 'DM Sans', sans-serif;
     }}
 
+    /* Dedicated fixed full-screen backdrop so no container covers the image */
+    .heartiq-fixed-bg {{
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 0;
+        pointer-events: none;
+        background-color: var(--bg);
+        background: {backdrop_css_bg};
+    }}
+
     .stApp {{
         color: var(--text);
-        background-color: var(--bg);
-        background-image: {app_bg_layer};
+        background: transparent !important;
+    }}
+
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"],
+    .main {{
+        background: transparent !important;
+        position: relative;
+        z-index: 1;
     }}
 
     [data-testid="stHeader"] {{
@@ -579,6 +615,7 @@ st.markdown(
 
     footer {{ visibility: hidden; }}
     </style>
+    <div class="heartiq-fixed-bg"></div>
     """,
     unsafe_allow_html=True,
 )
@@ -901,6 +938,7 @@ with st.sidebar:
         st.error("Model file not found")
     else:
         st.success("Orange model loaded")
+    st.markdown(f'<div class="small-muted">{bg_status}</div>', unsafe_allow_html=True)
     st.markdown('<div class="small-muted">Logistic Regression · Orange Data Mining</div>', unsafe_allow_html=True)
     st.write("")
     st.markdown('<div class="small-muted">AI for a Healthier Tomorrow</div>', unsafe_allow_html=True)
