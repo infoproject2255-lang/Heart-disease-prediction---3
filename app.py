@@ -8,8 +8,10 @@ import pickle
 import re
 from datetime import datetime
 
+import matplotlib.pyplot as plt
 import numpy as np
 import Orange
+import pandas as pd
 from PIL import Image
 import streamlit as st
 
@@ -29,8 +31,77 @@ st.set_page_config(
 MODEL_PATH = "heart_model.pkcls"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
+DEFAULT_CLINICAL_VALUES = {
+    "age": 54.0,
+    "sex": 1,
+    "cp": 0,
+    "trestbps": 130.0,
+    "chol": 240.0,
+    "fbs": 0,
+    "restecg": 0,
+    "thalach": 150.0,
+    "exang": 0,
+    "oldpeak": 1.0,
+    "slope": 0,
+    "ca": 0,
+    "thal": 2,
+}
+
+SAMPLE_PROFILES = {
+    "Low-Risk Sample": {
+        "user_name": "Low-Risk Sample",
+        "age": 41.0,
+        "sex": 0,
+        "cp": 2,
+        "trestbps": 116.0,
+        "chol": 188.0,
+        "fbs": 0,
+        "restecg": 0,
+        "thalach": 174.0,
+        "exang": 0,
+        "oldpeak": 0.0,
+        "slope": 0,
+        "ca": 0,
+        "thal": 2,
+    },
+    "Moderate-Risk Sample": {
+        "user_name": "Moderate-Risk Sample",
+        "age": 55.0,
+        "sex": 1,
+        "cp": 1,
+        "trestbps": 136.0,
+        "chol": 244.0,
+        "fbs": 0,
+        "restecg": 1,
+        "thalach": 148.0,
+        "exang": 0,
+        "oldpeak": 1.4,
+        "slope": 1,
+        "ca": 1,
+        "thal": 2,
+    },
+    "High-Risk Sample": {
+        "user_name": "High-Risk Sample",
+        "age": 66.0,
+        "sex": 1,
+        "cp": 3,
+        "trestbps": 162.0,
+        "chol": 312.0,
+        "fbs": 1,
+        "restecg": 2,
+        "thalach": 116.0,
+        "exang": 1,
+        "oldpeak": 2.8,
+        "slope": 2,
+        "ca": 3,
+        "thal": 3,
+    },
+}
+
 st.session_state.setdefault("active_page", "Overview")
 st.session_state.setdefault("go_to_assessment", False)
+st.session_state.setdefault("form_inputs", dict(DEFAULT_CLINICAL_VALUES))
+st.session_state.setdefault("form_seed", 0)
 
 # Apply pending page switch BEFORE instantiating st.radio(..., key="active_page")
 if st.session_state.get("go_to_assessment"):
@@ -90,7 +161,7 @@ def remove_outer_white_bg(pil_img: Image.Image) -> Image.Image:
 
 
 @st.cache_data
-def load_logo_data_uri() -> tuple[str | None, str]:
+def load_logo_data_uri() -> str | None:
     candidates = [
         os.path.join(BASE_DIR, "image_906840.jpg"),
         os.path.join(BASE_DIR, "image_906840.png"),
@@ -107,11 +178,11 @@ def load_logo_data_uri() -> tuple[str | None, str]:
                 buf = io.BytesIO()
                 clean_img.save(buf, format="PNG")
                 b64 = base64.b64encode(buf.getvalue()).decode("ascii")
-                return f"data:image/png;base64,{b64}", os.path.relpath(path, BASE_DIR)
-    return None, "built-in transparent SVG"
+                return f"data:image/png;base64,{b64}"
+    return None
 
 
-logo_uri, logo_status = load_logo_data_uri()
+logo_uri = load_logo_data_uri()
 
 BUILTIN_ORANGE_LOGO_SVG = """
 <svg viewBox="0 0 120 120" width="60" height="60" xmlns="http://www.w3.org/2000/svg">
@@ -126,23 +197,17 @@ BUILTIN_ORANGE_LOGO_SVG = """
       <stop offset="100%" stop-color="#139c57"/>
     </linearGradient>
   </defs>
-  <!-- Leaves -->
   <path d="M58 24 C45 14, 46 3, 55 5 C63 7, 65 17, 61 24 Z" fill="url(#leafGrad)"/>
   <path d="M58 24 C63 14, 73 10, 77 16 C81 22, 72 27, 60 25 Z" fill="#17b968"/>
-  <!-- Orange Body -->
   <circle cx="60" cy="67" r="45" fill="url(#orangeBody)"/>
-  <!-- Smile -->
   <path d="M27 72 Q60 107 93 72 Q60 85 27 72 Z" fill="#59221d"/>
   <path d="M31 73 Q60 88 89 73 Q60 82 31 73 Z" fill="#fff6f2"/>
   <ellipse cx="60" cy="91" rx="16" ry="7" fill="#d95772"/>
-  <!-- Glasses Bridge -->
   <path d="M46 43 Q60 36 74 43" fill="none" stroke="#2e231e" stroke-width="6" stroke-linecap="round"/>
-  <!-- Left Eye -->
   <circle cx="34" cy="54" r="20" fill="#fffaf0" stroke="#2e231e" stroke-width="6.5"/>
   <ellipse cx="37" cy="53" rx="6.5" ry="9" fill="#231c1a"/>
   <circle cx="40" cy="48" r="2.6" fill="#ffffff"/>
   <path d="M18 59 Q34 53 50 59 A17 17 0 0 1 18 59 Z" fill="#ff7326"/>
-  <!-- Right Eye -->
   <circle cx="86" cy="54" r="20" fill="#fffaf0" stroke="#2e231e" stroke-width="6.5"/>
   <ellipse cx="83" cy="53" rx="6.5" ry="9" fill="#231c1a"/>
   <circle cx="86" cy="48" r="2.6" fill="#ffffff"/>
@@ -152,7 +217,7 @@ BUILTIN_ORANGE_LOGO_SVG = """
 
 
 @st.cache_data
-def load_background_png_uri() -> tuple[str | None, str]:
+def load_background_png_uri() -> str | None:
     candidates = [
         os.path.join(BASE_DIR, "background.png"),
         os.path.join(BASE_DIR, "Background.png"),
@@ -175,12 +240,11 @@ def load_background_png_uri() -> tuple[str | None, str]:
                 raw = f.read()
             if len(raw) > 100 and not raw.lstrip().startswith((b"<", b"import ", b"from ")):
                 encoded = base64.b64encode(raw).decode("ascii")
-                rel_name = os.path.relpath(path, BASE_DIR)
-                return f"data:{mime};base64,{encoded}", f"BG: {rel_name} ({len(raw) // 1024} KB)"
-    return None, "BG: fallback (file not found)"
+                return f"data:{mime};base64,{encoded}"
+    return None
 
 
-bg_uri, bg_status = load_background_png_uri()
+bg_uri = load_background_png_uri()
 
 if bg_uri:
     backdrop_css_bg = (
@@ -504,8 +568,8 @@ st.markdown(
         display: flex;
         align-items: center;
         gap: .85rem;
-        margin: 0 0 1.05rem 0;
-        padding-bottom: .78rem;
+        margin: 0 0 .85rem 0;
+        padding-bottom: .75rem;
         border-bottom: 1px solid rgba(255, 255, 255, .16);
     }}
     .form-card-icon {{
@@ -566,7 +630,7 @@ st.markdown(
         flex-shrink: 0;
     }}
 
-    /* Entry Boxes Restored to Previous Darker Glass Tone */
+    /* Darker Liquid Glass Entry Boxes */
     div[data-testid="stNumberInput"] > div,
     div[data-testid="stNumberInput"] > div > div,
     div[data-testid="stTextInput"] > div,
@@ -957,7 +1021,7 @@ st.markdown(
         text-align: left;
     }}
 
-    /* Translucent Refracting Alerts ("Orange model loaded", etc.) */
+    /* Translucent Refracting Alerts */
     div[data-testid="stAlert"],
     div[data-testid="stAlert"] > div {{
         border-radius: 22px !important;
@@ -1118,6 +1182,87 @@ def predict_heart_disease_prob(orange_model, values_map: dict):
     return probability, neg_probability, list(probs), pos_idx, row
 
 
+def compute_feature_contributions(orange_model, mapped_row: list) -> list[dict] | None:
+    """Extract linear feature contributions (weight * value) when model exposes coefficients."""
+    if orange_model is None or not hasattr(orange_model, "domain"):
+        return None
+    attrs = list(orange_model.domain.attributes)
+    if len(attrs) != len(mapped_row):
+        return None
+
+    coeffs = None
+    for attr_name in ("coefficients", "coef_", "weights"):
+        candidate = getattr(orange_model, attr_name, None)
+        if candidate is not None:
+            arr = np.asarray(candidate, dtype=float).ravel()
+            if len(arr) == len(attrs):
+                coeffs = arr
+                break
+            if len(arr) == len(attrs) + 1:
+                coeffs = arr[1:]
+                break
+
+    if coeffs is None and hasattr(orange_model, "skl_model"):
+        skl = getattr(orange_model, "skl_model", None)
+        if skl is not None and hasattr(skl, "coef_"):
+            arr = np.asarray(skl.coef_, dtype=float).ravel()
+            if len(arr) == len(attrs):
+                coeffs = arr
+
+    if coeffs is None:
+        return None
+
+    items = []
+    for attr, raw_x, w in zip(attrs, mapped_row, coeffs):
+        x_val = 0.0 if (raw_x is None or np.isnan(float(raw_x))) else float(raw_x)
+        contrib = float(w) * x_val
+        items.append({
+            "Feature": attr.name,
+            "Input": round(x_val, 3),
+            "Weight": round(float(w), 4),
+            "Contribution": round(contrib, 4),
+        })
+    items.sort(key=lambda d: abs(d["Contribution"]), reverse=True)
+    return items
+
+
+def render_feature_contribution_chart(orange_model, mapped_row: list):
+    contribs = compute_feature_contributions(orange_model, mapped_row)
+    st.markdown(
+        '<div class="panel"><div class="panel-title">Feature contribution breakdown</div>'
+        '<div class="panel-sub">Shows how each mapped attribute pushes log-odds up (+) or down (-) for this profile.</div>',
+        unsafe_allow_html=True,
+    )
+    if not contribs:
+        st.info(
+            "Linear coefficient weights were not directly exposed by this Orange model object. "
+            "Expand **Inspect mapped input vector and calculation** below to review the mapped feature vector and log-odds."
+        )
+        st.markdown("</div>", unsafe_allow_html=True)
+        return
+
+    df_c = pd.DataFrame(contribs).iloc[:8].iloc[::-1]
+    colors = ["#ff6b8b" if v >= 0 else "#67d4ff" for v in df_c["Contribution"]]
+
+    fig, ax = plt.subplots(figsize=(7.2, 3.4))
+    fig.patch.set_alpha(0.0)
+    ax.set_facecolor("none")
+    ax.barh(df_c["Feature"], df_c["Contribution"], color=colors, height=0.58)
+    ax.axvline(0, color="rgba(255,255,255,0.45)", linewidth=1)
+    ax.tick_params(colors="#f8f9ff", labelsize=9)
+    for spine in ("top", "right"):
+        ax.spines[spine].set_visible(False)
+    for spine in ("left", "bottom"):
+        ax.spines[spine].set_color("rgba(255,255,255,0.25)")
+    ax.set_xlabel("Log-Odds Contribution (weight × mapped value)", color="#e6e9f7", fontsize=8.5)
+    plt.tight_layout()
+    st.pyplot(fig, use_container_width=True)
+    plt.close(fig)
+
+    st.dataframe(pd.DataFrame(contribs), use_container_width=True, hide_index=True)
+    st.markdown("</div>", unsafe_allow_html=True)
+
+
 def build_summary_exports(result: dict) -> tuple[str, str, str]:
     subject_label = result.get("user_name") or "Anonymous User"
     prob = float(result["prob"])
@@ -1195,14 +1340,42 @@ def render_download_actions(result: dict, key_prefix: str):
         )
 
 
+def apply_sample_profile(profile_name: str):
+    preset = SAMPLE_PROFILES[profile_name]
+    st.session_state["user_name"] = preset["user_name"]
+    st.session_state["form_inputs"] = {k: v for k, v in preset.items() if k != "user_name"}
+    st.session_state["form_seed"] += 1
+
+
 def render_patient_assessment(model, form_key: str = "patient_profile_form", standalone: bool = False):
     if standalone:
         st.markdown('<div class="eyebrow">WORKSPACE / PATIENT ASSESSMENT</div>', unsafe_allow_html=True)
         st.title("Patient profile")
         st.markdown(
-            '<div class="panel-sub">Enter the patient name and 13 attributes expected by the trained model. Leave numeric fields blank to use example defaults.</div>',
+            '<div class="panel-sub">Enter the patient name and 13 attributes expected by the trained model, or load a sample preset.</div>',
             unsafe_allow_html=True,
         )
+
+    preset_cols = st.columns([1.1, 1, 1, 1], gap="small")
+    with preset_cols[0]:
+        st.markdown('<div class="small-muted" style="padding-top:.55rem;"><b>Quick Presets:</b></div>', unsafe_allow_html=True)
+    with preset_cols[1]:
+        if st.button("Low-Risk Sample", key=f"preset_low_{form_key}", use_container_width=True):
+            apply_sample_profile("Low-Risk Sample")
+            st.rerun()
+    with preset_cols[2]:
+        if st.button("Moderate-Risk Sample", key=f"preset_mod_{form_key}", use_container_width=True):
+            apply_sample_profile("Moderate-Risk Sample")
+            st.rerun()
+    with preset_cols[3]:
+        if st.button("High-Risk Sample", key=f"preset_high_{form_key}", use_container_width=True):
+            apply_sample_profile("High-Risk Sample")
+            st.rerun()
+
+    st.write("")
+
+    fi = st.session_state.get("form_inputs", DEFAULT_CLINICAL_VALUES)
+    seed = st.session_state.get("form_seed", 0)
 
     with st.form(form_key):
         st.markdown(
@@ -1223,6 +1396,7 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
             "User Name",
             value=st.session_state.get("user_name", ""),
             placeholder="Enter user name... (e.g. Alex Morgan)",
+            key=f"name_{form_key}_{seed}",
             label_visibility="collapsed",
         )
 
@@ -1230,33 +1404,53 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
 
         with col1:
             field_label("user", "Age (Years)")
-            age = st.number_input("Age (Years)", 1, 120, None, 1, placeholder="Enter value... (e.g. 54)", label_visibility="collapsed")
+            age = st.number_input(
+                "Age (Years)",
+                1,
+                120,
+                float(fi.get("age", 54.0)),
+                1.0,
+                key=f"age_{form_key}_{seed}",
+                label_visibility="collapsed",
+            )
 
             field_label("heart", "Chest Pain Type (0-3)")
             cp = st.selectbox(
                 "Chest Pain Type (0-3)",
                 [0, 1, 2, 3],
+                index=int(fi.get("cp", 0)),
                 format_func=lambda x: {
                     0: "0 — Typical angina",
                     1: "1 — Atypical angina",
                     2: "2 — Non-anginal pain",
                     3: "3 — Asymptomatic",
                 }[x],
+                key=f"cp_{form_key}_{seed}",
                 label_visibility="collapsed",
             )
 
             field_label("drop", "Serum Cholesterol")
-            chol = st.number_input("Serum Cholesterol", 80, 700, None, 1, placeholder="Enter value... (e.g. 240)", label_visibility="collapsed")
+            chol = st.number_input(
+                "Serum Cholesterol",
+                80,
+                700,
+                float(fi.get("chol", 240.0)),
+                1.0,
+                key=f"chol_{form_key}_{seed}",
+                label_visibility="collapsed",
+            )
 
             field_label("ecg", "Resting ECG (0-2)")
             restecg = st.selectbox(
                 "Resting ECG (0-2)",
                 [0, 1, 2],
+                index=int(fi.get("restecg", 0)),
                 format_func=lambda x: {
                     0: "0 — Normal",
                     1: "1 — ST-T wave abnormality",
                     2: "2 — Left ventricular hypertrophy",
                 }[x],
+                key=f"restecg_{form_key}_{seed}",
                 label_visibility="collapsed",
             )
 
@@ -1264,7 +1458,9 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
             exang = st.selectbox(
                 "Exercise Induced Angina",
                 [0, 1],
+                index=int(fi.get("exang", 0)),
                 format_func=lambda x: "0 — No" if x == 0 else "1 — Yes",
+                key=f"exang_{form_key}_{seed}",
                 label_visibility="collapsed",
             )
 
@@ -1272,11 +1468,13 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
             slope = st.selectbox(
                 "Slope of Peak Exercise ST",
                 [0, 1, 2],
+                index=int(fi.get("slope", 0)),
                 format_func=lambda x: {
                     0: "0 — Upsloping",
                     1: "1 — Flat",
                     2: "2 — Downsloping",
                 }[x],
+                key=f"slope_{form_key}_{seed}",
                 label_visibility="collapsed",
             )
 
@@ -1284,13 +1482,14 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
             thal = st.selectbox(
                 "Thalassemia (0-3)",
                 [0, 1, 2, 3],
-                index=2,
+                index=int(fi.get("thal", 2)),
                 format_func=lambda x: {
                     0: "0 — Null / code 0",
                     1: "1 — Fixed defect",
                     2: "2 — Normal",
                     3: "3 — Reversible defect",
                 }[x],
+                key=f"thal_{form_key}_{seed}",
                 label_visibility="collapsed",
             )
 
@@ -1299,29 +1498,63 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
             sex = st.selectbox(
                 "Sex (0=F, 1=M)",
                 [0, 1],
+                index=int(fi.get("sex", 1)),
                 format_func=lambda x: "0 — Female" if x == 0 else "1 — Male",
+                key=f"sex_{form_key}_{seed}",
                 label_visibility="collapsed",
             )
 
             field_label("pulse", "Resting Blood Pressure")
-            trestbps = st.number_input("Resting Blood Pressure", 50, 260, None, 1, placeholder="Enter value... (e.g. 130)", label_visibility="collapsed")
+            trestbps = st.number_input(
+                "Resting Blood Pressure",
+                50,
+                260,
+                float(fi.get("trestbps", 130.0)),
+                1.0,
+                key=f"trestbps_{form_key}_{seed}",
+                label_visibility="collapsed",
+            )
 
             field_label("sugar", "Fasting Blood Sugar > 120")
             fbs = st.selectbox(
                 "Fasting Blood Sugar > 120",
                 [0, 1],
+                index=int(fi.get("fbs", 0)),
                 format_func=lambda x: "0 — No (<= 120 mg/dl)" if x == 0 else "1 — Yes (> 120 mg/dl)",
+                key=f"fbs_{form_key}_{seed}",
                 label_visibility="collapsed",
             )
 
             field_label("heart", "Max Heart Rate")
-            thalach = st.number_input("Max Heart Rate", 40, 250, None, 1, placeholder="Enter value... (e.g. 150)", label_visibility="collapsed")
+            thalach = st.number_input(
+                "Max Heart Rate",
+                40,
+                250,
+                float(fi.get("thalach", 150.0)),
+                1.0,
+                key=f"thalach_{form_key}_{seed}",
+                label_visibility="collapsed",
+            )
 
             field_label("trend", "ST Depression (Oldpeak)")
-            oldpeak = st.number_input("ST Depression (Oldpeak)", 0.0, 10.0, None, 0.1, placeholder="Enter value... (e.g. 1.0)", label_visibility="collapsed")
+            oldpeak = st.number_input(
+                "ST Depression (Oldpeak)",
+                0.0,
+                10.0,
+                float(fi.get("oldpeak", 1.0)),
+                0.1,
+                key=f"oldpeak_{form_key}_{seed}",
+                label_visibility="collapsed",
+            )
 
             field_label("vessels", "Major Vessels (0-3)")
-            ca = st.selectbox("Major Vessels (0-3)", [0, 1, 2, 3, 4], label_visibility="collapsed")
+            ca = st.selectbox(
+                "Major Vessels (0-3)",
+                [0, 1, 2, 3, 4],
+                index=int(fi.get("ca", 0)),
+                key=f"ca_{form_key}_{seed}",
+                label_visibility="collapsed",
+            )
 
         st.write("")
         submitted = st.form_submit_button("Predict Risk", use_container_width=True)
@@ -1330,20 +1563,21 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
         clean_name = user_name.strip() if user_name and user_name.strip() else "Anonymous User"
         st.session_state["user_name"] = clean_name
         values = {
-            "age": float(age if age is not None else 54),
+            "age": float(age if age is not None else 54.0),
             "sex": float(sex),
             "cp": float(cp),
-            "trestbps": float(trestbps if trestbps is not None else 130),
-            "chol": float(chol if chol is not None else 240),
+            "trestbps": float(trestbps if trestbps is not None else 130.0),
+            "chol": float(chol if chol is not None else 240.0),
             "fbs": float(fbs),
             "restecg": float(restecg),
-            "thalach": float(thalach if thalach is not None else 150),
+            "thalach": float(thalach if thalach is not None else 150.0),
             "exang": float(exang),
             "oldpeak": float(oldpeak if oldpeak is not None else 1.0),
             "slope": float(slope),
             "ca": float(ca),
             "thal": float(thal),
         }
+        st.session_state["form_inputs"] = dict(values)
         try:
             prob, neg_prob, raw_probs, pos_idx, mapped_row = predict_heart_disease_prob(model, values)
             st.session_state["last_prediction"] = {
@@ -1389,6 +1623,7 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
 
         render_download_actions(result, key_prefix=f"dl_{form_key}")
         st.write("")
+        render_feature_contribution_chart(model, result.get("mapped_row", []))
         st.caption(
             "These percentages describe the model's output classes; they should not be interpreted as a clinical diagnosis or personal medical risk."
         )
@@ -1445,8 +1680,6 @@ with st.sidebar:
         st.error("Model file not found")
     else:
         st.success("Orange model loaded")
-    st.markdown(f'<div class="small-muted">{bg_status}</div>', unsafe_allow_html=True)
-    st.markdown(f'<div class="small-muted">Logo: {logo_status}</div>', unsafe_allow_html=True)
     st.markdown('<div class="small-muted">Logistic Regression · Orange Data Mining</div>', unsafe_allow_html=True)
     st.write("")
     st.markdown('<div class="small-muted">AI for a Healthier Tomorrow</div>', unsafe_allow_html=True)
@@ -1514,7 +1747,7 @@ elif page == "Prediction analytics":
     st.markdown('<div class="eyebrow">WORKSPACE / PREDICTION ANALYTICS</div>', unsafe_allow_html=True)
     st.title("Prediction analytics")
     st.markdown(
-        '<div class="panel-sub">Inspect the latest model run, probability distribution, and feature inputs.</div>',
+        '<div class="panel-sub">Inspect the latest model run, test What-If adjustments, or score batch CSV files.</div>',
         unsafe_allow_html=True,
     )
 
@@ -1559,6 +1792,60 @@ elif page == "Prediction analytics":
             )
 
         st.write("")
+        st.markdown(
+            '<div class="panel"><div class="panel-title">Interactive What-If simulator</div>'
+            '<div class="panel-sub">Adjust key modifiable clinical inputs to preview real-time shifts in model probability.</div>',
+            unsafe_allow_html=True,
+        )
+        base_vals = dict(result["values"])
+        s1, s2, s3 = st.columns(3, gap="medium")
+        with s1:
+            sim_bp = st.slider(
+                "Resting Blood Pressure (trestbps)",
+                80,
+                220,
+                int(round(base_vals.get("trestbps", 130))),
+                key="sim_trestbps",
+            )
+        with s2:
+            sim_chol = st.slider(
+                "Serum Cholesterol (chol)",
+                100,
+                500,
+                int(round(base_vals.get("chol", 240))),
+                key="sim_chol",
+            )
+        with s3:
+            sim_hr = st.slider(
+                "Max Heart Rate (thalach)",
+                60,
+                220,
+                int(round(base_vals.get("thalach", 150))),
+                key="sim_thalach",
+            )
+
+        sim_vals = dict(base_vals)
+        sim_vals["trestbps"] = float(sim_bp)
+        sim_vals["chol"] = float(sim_chol)
+        sim_vals["thalach"] = float(sim_hr)
+
+        if model is not None:
+            try:
+                sim_prob, sim_neg_prob, _, _, _ = predict_heart_disease_prob(model, sim_vals)
+                delta_pct = (sim_prob - prob) * 100
+                st.metric(
+                    "Simulated Target Class (1) Probability",
+                    f"{sim_prob * 100:.1f}%",
+                    delta=f"{delta_pct:+.1f}% vs baseline",
+                )
+            except Exception as exc:
+                st.warning(f"Simulation unavailable: {exc}")
+        st.markdown("</div>", unsafe_allow_html=True)
+
+        st.write("")
+        render_feature_contribution_chart(model, result.get("mapped_row", []))
+
+        st.write("")
         st.markdown('<div class="panel"><div class="panel-title">Submitted clinical inputs</div>', unsafe_allow_html=True)
         st.dataframe(
             [{"Attribute": "User Name", "Value": subject_label}]
@@ -1567,6 +1854,51 @@ elif page == "Prediction analytics":
             hide_index=True,
         )
         st.markdown("</div>", unsafe_allow_html=True)
+
+    st.write("")
+    st.markdown(
+        '<div class="panel"><div class="panel-title">Batch CSV prediction</div>'
+        '<div class="panel-sub">Upload a CSV with clinical columns (<code>age, sex, cp, trestbps, chol, fbs, restecg, thalach, exang, oldpeak, slope, ca, thal</code>) to score multiple rows at once.</div>',
+        unsafe_allow_html=True,
+    )
+    uploaded_csv = st.file_uploader("Upload patient CSV", type=["csv"], key="batch_csv_uploader")
+    if uploaded_csv is not None:
+        if model is None:
+            st.error("Model is not loaded, so batch CSV prediction cannot run.")
+        else:
+            try:
+                batch_df = pd.read_csv(uploaded_csv)
+                scored_rows = []
+                for idx, row_series in batch_df.iterrows():
+                    row_dict = {str(k): v for k, v in row_series.to_dict().items()}
+                    try:
+                        b_prob, b_neg, _, _, _ = predict_heart_disease_prob(model, row_dict)
+                        scored_rows.append({
+                            **row_dict,
+                            "target_class_1_prob": round(b_prob, 6),
+                            "target_class_1_pct": round(b_prob * 100, 2),
+                            "non_target_class_0_pct": round(b_neg * 100, 2),
+                        })
+                    except Exception as row_err:
+                        scored_rows.append({
+                            **row_dict,
+                            "target_class_1_prob": None,
+                            "target_class_1_pct": None,
+                            "non_target_class_0_pct": None,
+                            "error": str(row_err),
+                        })
+                scored_df = pd.DataFrame(scored_rows)
+                st.dataframe(scored_df, use_container_width=True, hide_index=True)
+                st.download_button(
+                    label="Download Scored Batch CSV",
+                    data=scored_df.to_csv(index=False).encode("utf-8"),
+                    file_name="heartiq_batch_predictions.csv",
+                    mime="text/csv",
+                    key="dl_batch_csv",
+                )
+            except Exception as csv_exc:
+                st.error(f"Could not process CSV: {csv_exc}")
+    st.markdown("</div>", unsafe_allow_html=True)
 
 # ------------------------------ Model information ------------------------------
 elif page == "Model information":
