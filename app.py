@@ -832,7 +832,7 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
         st.markdown('<div class="eyebrow">WORKSPACE / PATIENT ASSESSMENT</div>', unsafe_allow_html=True)
         st.title("Patient profile")
         st.markdown(
-            '<div class="panel-sub">Enter the 13 attributes expected by the trained model. Leave blank to use example defaults.</div>',
+            '<div class="panel-sub">Enter the patient name and 13 attributes expected by the trained model. Leave numeric fields blank to use example defaults.</div>',
             unsafe_allow_html=True,
         )
 
@@ -843,11 +843,19 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
               <div class="form-card-icon">{ICONS["patient_header"]}</div>
               <div>
                 <div class="form-card-title">Patient Input</div>
-                <div class="form-card-sub">Enter the patient details below</div>
+                <div class="form-card-sub">Enter the user name and patient clinical details below</div>
               </div>
             </div>
             """,
             unsafe_allow_html=True,
+        )
+
+        field_label("user", "User Name")
+        user_name = st.text_input(
+            "User Name",
+            value=st.session_state.get("user_name", ""),
+            placeholder="Enter user name... (e.g. Alex Morgan)",
+            label_visibility="collapsed",
         )
 
         col1, col2 = st.columns(2, gap="medium")
@@ -951,6 +959,8 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
         submitted = st.form_submit_button("Predict Risk", use_container_width=True)
 
     if submitted:
+        clean_name = user_name.strip() if user_name and user_name.strip() else "Anonymous User"
+        st.session_state["user_name"] = clean_name
         values = {
             "age": float(age if age is not None else 54),
             "sex": float(sex),
@@ -969,24 +979,26 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
         try:
             prob, neg_prob, raw_probs, pos_idx, mapped_row = predict_heart_disease_prob(model, values)
             st.session_state["last_prediction"] = {
+                "user_name": clean_name,
                 "prob": prob,
                 "neg_prob": neg_prob,
                 "raw_probs": raw_probs,
                 "mapped_row": mapped_row,
                 "values": values,
             }
-            st.success("Model inference completed.")
+            st.success(f"Model inference completed for {clean_name}.")
         except Exception as exc:
             st.error(f"Prediction could not be completed: {exc}")
 
     result = st.session_state.get("last_prediction")
     if result:
         pct = result["prob"] * 100
-        st.markdown("### Latest model output")
+        subject_label = result.get("user_name") or "Anonymous User"
+        st.markdown(f"### Latest model output — {subject_label}")
         g1, g2 = st.columns([1, 1.35])
         with g1:
             st.markdown(
-                f'<div class="panel"><div class="panel-title">Target class probability</div>'
+                f'<div class="panel"><div class="panel-title">Target class probability ({subject_label})</div>'
                 f'<div class="gauge-wrap"><div class="gauge" style="--pct:{pct:.2f}%">'
                 f'<div class="gauge-inner"><div class="gauge-number">{pct:.1f}%</div>'
                 f'<div class="gauge-caption">Target class 1</div></div></div></div>'
@@ -995,7 +1007,7 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
             )
         with g2:
             st.markdown(
-                '<div class="panel"><div class="panel-title">Probability comparison</div><div class="panel-sub">Model class outputs</div>',
+                f'<div class="panel"><div class="panel-title">Probability comparison</div><div class="panel-sub">Profile: {subject_label}</div>',
                 unsafe_allow_html=True,
             )
             st.metric("Target class (1)", f"{pct:.1f}%")
@@ -1007,6 +1019,7 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
             "These percentages describe the model's output classes; they should not be interpreted as a clinical diagnosis or personal medical risk."
         )
         with st.expander("Inspect mapped input vector and calculation"):
+            st.write(f"**User name:** `{subject_label}`")
             st.write("**Mapped input vector (Orange feature order):**")
             st.code(str(result["mapped_row"]))
             p = min(max(result["prob"], 1e-12), 1 - 1e-12)
@@ -1023,6 +1036,8 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
     st.markdown('<div class="side-caption">Cardiovascular Risk Analytics</div>', unsafe_allow_html=True)
+    if st.session_state.get("user_name"):
+        st.markdown(f'<div class="small-muted">Active user: <b>{st.session_state["user_name"]}</b></div>', unsafe_allow_html=True)
     st.write("")
     page = st.radio(
         "WORKSPACE",
@@ -1117,10 +1132,13 @@ elif page == "Prediction analytics":
             st.session_state["go_to_assessment"] = True
             st.rerun()
     else:
+        subject_label = result.get("user_name") or "Anonymous User"
         prob = result["prob"]
         neg_prob = result["neg_prob"]
         p = min(max(prob, 1e-12), 1 - 1e-12)
         logit = math.log(p / (1 - p))
+
+        st.markdown(f'<div class="panel-sub">Latest assessment for <b>{subject_label}</b></div>', unsafe_allow_html=True)
 
         m1, m2, m3 = st.columns(3)
         with m1:
@@ -1148,7 +1166,8 @@ elif page == "Prediction analytics":
         st.write("")
         st.markdown('<div class="panel"><div class="panel-title">Submitted clinical inputs</div>', unsafe_allow_html=True)
         st.dataframe(
-            [{"Attribute": k, "Value": v} for k, v in result["values"].items()],
+            [{"Attribute": "User Name", "Value": subject_label}]
+            + [{"Attribute": k, "Value": v} for k, v in result["values"].items()],
             use_container_width=True,
             hide_index=True,
         )
