@@ -1,5 +1,4 @@
 import base64
-import importlib.util
 import math
 import os
 import pickle
@@ -12,7 +11,7 @@ import streamlit as st
 # ------------------------------------------------------------
 # HeartIQ | Cardiovascular Risk Analytics
 # Educational demonstration only. Not a clinical diagnostic tool.
-# Keep heart_model.pkcls and background.py (or background.png) in the same folder.
+# Keep heart_model.pkcls and background.png in the same folder.
 # ------------------------------------------------------------
 
 st.set_page_config(
@@ -34,64 +33,25 @@ if st.session_state.get("go_to_assessment"):
     st.session_state["go_to_assessment"] = False
 
 
-def _extract_uri_from_module(mod) -> str | None:
-    # 1. Check callable functions if defined in background.py
-    for fn_name in ("get_background_data_uri", "get_background_uri", "background_uri", "get_image_uri"):
-        fn = getattr(mod, fn_name, None)
-        if callable(fn):
-            val = fn()
-            if isinstance(val, str) and val.strip():
-                return val.strip()
-
-    for fn_name in ("get_background_bytes", "get_image_bytes", "image_bytes"):
-        fn = getattr(mod, fn_name, None)
-        if callable(fn):
-            raw = fn()
-            if isinstance(raw, (bytes, bytearray)) and len(raw) > 0:
-                b64 = base64.b64encode(bytes(raw)).decode("ascii")
-                return f"data:image/png;base64,{b64}"
-
-    # 2. Check string / bytes variables inside background.py
-    for attr_name in dir(mod):
-        if attr_name.startswith("_"):
-            continue
-        val = getattr(mod, attr_name)
-        if isinstance(val, str):
-            s = val.strip()
-            if s.startswith("data:image/"):
-                return s
-            # Strip optional header if someone stored raw base64
-            cleaned = re.sub(r"\s+", "", s)
-            if len(cleaned) > 120 and re.fullmatch(r"[A-Za-z0-9+/=]+", cleaned):
-                return f"data:image/png;base64,{cleaned}"
-        elif isinstance(val, (bytes, bytearray)) and len(val) > 120:
-            b64 = base64.b64encode(bytes(val)).decode("ascii")
-            return f"data:image/png;base64,{b64}"
-
+def _detect_image_mime(header_bytes: bytes, ext: str) -> str | None:
+    if header_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if header_bytes.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if header_bytes.startswith(b"RIFF") and header_bytes[8:12] == b"WEBP":
+        return "image/webp"
+    if ext in (".png", ".jpg", ".jpeg", ".webp") and len(header_bytes) > 64:
+        return "image/jpeg" if ext in (".jpg", ".jpeg") else f"image/{ext.lstrip('.')}"
     return None
 
 
 @st.cache_data
-def load_background_data_uri() -> str | None:
-    # Priority A: background.py next to app.py
-    py_path = os.path.join(BASE_DIR, "background.py")
-    if os.path.exists(py_path) and os.path.isfile(py_path):
-        try:
-            spec = importlib.util.spec_from_file_location("heartiq_background_mod", py_path)
-            if spec and spec.loader:
-                mod = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(mod)
-                uri = _extract_uri_from_module(mod)
-                if uri:
-                    return uri
-        except Exception:
-            pass
-
-    # Priority B: standard image files in project folder or assets/
+def load_background_data_uri() -> tuple[str | None, str]:
     candidates = [
         os.path.join(BASE_DIR, "background.png"),
         os.path.join(BASE_DIR, "background.jpg"),
         os.path.join(BASE_DIR, "background.jpeg"),
+        os.path.join(BASE_DIR, "background.webp"),
         os.path.join(BASE_DIR, "assets", "bg.png"),
         os.path.join(BASE_DIR, "assets", "bg.jpg"),
         os.path.join(BASE_DIR, "assets", "background.png"),
@@ -99,23 +59,28 @@ def load_background_data_uri() -> str | None:
     for path in candidates:
         if os.path.exists(path) and os.path.isfile(path):
             ext = os.path.splitext(path)[1].lower()
-            mime = "image/jpeg" if ext in (".jpg", ".jpeg") else "image/png"
             with open(path, "rb") as f:
-                encoded = base64.b64encode(f.read()).decode("ascii")
-            return f"data:{mime};base64,{encoded}"
-    return None
+                raw = f.read()
+            mime = _detect_image_mime(raw[:16], ext)
+            if mime and len(raw) > 64:
+                encoded = base64.b64encode(raw).decode("ascii")
+                return f"data:{mime};base64,{encoded}", f"Loaded {os.path.relpath(path, BASE_DIR)}"
+    return None, "Using default fallback background"
 
 
-bg_uri = load_background_data_uri()
-has_custom_bg = bool(bg_uri)
+bg_uri, bg_status = load_background_data_uri()
 
 if bg_uri:
-    app_bg_image = f'url("{bg_uri}")'
-    app_bg_pos = "center center"
+    app_bg_layer = (
+        f'linear-gradient(90deg, rgba(6, 9, 22, .58) 0%, rgba(10, 12, 28, .24) 48%, rgba(8, 10, 24, .12) 100%), '
+        f'url("{bg_uri}") center center / cover fixed no-repeat'
+    )
 else:
     # Anatomical human-heart illustration by Patrick J. Lynch, CC BY 2.5.
-    app_bg_image = 'url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg")'
-    app_bg_pos = "72% 38%"
+    app_bg_layer = (
+        'linear-gradient(90deg, rgba(6, 9, 22, .68) 0%, rgba(10, 12, 28, .36) 48%, rgba(8, 10, 24, .22) 100%), '
+        'url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg") 72% 38% / cover fixed no-repeat'
+    )
 
 # ------------------------------ Liquid Glass Styling ------------------------------
 st.markdown(
@@ -126,7 +91,6 @@ st.markdown(
     :root {{
         --bg: #060913;
         --glass-border: rgba(255, 224, 236, .26);
-        --glass-border-bright: rgba(255, 236, 244, .38);
         --glass-highlight: rgba(255, 255, 255, .26);
         --muted: #d5d7ea;
         --text: #f8f9ff;
@@ -138,16 +102,10 @@ st.markdown(
         font-family: 'DM Sans', sans-serif;
     }}
 
-    /* Full-bleed background */
     .stApp {{
         color: var(--text);
-        background:
-          radial-gradient(ellipse at 20% 25%, rgba(12, 16, 36, .48), transparent 60%),
-          linear-gradient(90deg, rgba(6, 9, 22, .62) 0%, rgba(10, 12, 28, .28) 45%, rgba(8, 10, 24, .16) 100%),
-          {app_bg_image}
-          {app_bg_pos} / cover fixed no-repeat,
-          var(--bg);
-        background-attachment: fixed;
+        background-color: var(--bg);
+        background-image: {app_bg_layer};
     }}
 
     [data-testid="stHeader"] {{
@@ -966,6 +924,7 @@ with st.sidebar:
         st.error("Model file not found")
     else:
         st.success("Orange model loaded")
+    st.markdown(f'<div class="small-muted">{bg_status}</div>', unsafe_allow_html=True)
     st.markdown('<div class="small-muted">Logistic Regression · Orange Data Mining</div>', unsafe_allow_html=True)
     st.write("")
     st.markdown('<div class="small-muted">AI for a Healthier Tomorrow</div>', unsafe_allow_html=True)
