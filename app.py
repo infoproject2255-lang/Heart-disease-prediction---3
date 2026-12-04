@@ -1,4 +1,6 @@
 import base64
+from collections import deque
+import io
 import json
 import math
 import os
@@ -8,12 +10,13 @@ from datetime import datetime
 
 import numpy as np
 import Orange
+from PIL import Image
 import streamlit as st
 
 # ------------------------------------------------------------
 # HeartIQ | Cardiovascular Risk Analytics
 # Educational demonstration only. Not a clinical diagnostic tool.
-# Keep heart_model.pkcls and background.png in the same folder.
+# Keep heart_model.pkcls, background.png, and image_906840.jpg in the same folder.
 # ------------------------------------------------------------
 
 st.set_page_config(
@@ -33,6 +36,85 @@ st.session_state.setdefault("go_to_assessment", False)
 if st.session_state.get("go_to_assessment"):
     st.session_state["active_page"] = "Patient assessment"
     st.session_state["go_to_assessment"] = False
+
+
+def remove_outer_white_bg(pil_img: Image.Image) -> Image.Image:
+    """Flood-fill outer white background to transparent without erasing eye/teeth highlights."""
+    rgba = pil_img.convert("RGBA")
+    arr = np.array(rgba, dtype=np.uint8)
+    h, w, _ = arr.shape
+    r = arr[:, :, 0].astype(np.int16)
+    g = arr[:, :, 1].astype(np.int16)
+    b = arr[:, :, 2].astype(np.int16)
+
+    # Near-white pixels (including soft anti-aliased edge pixels)
+    is_white = (r >= 225) & (g >= 225) & (b >= 225)
+    visited = np.zeros((h, w), dtype=bool)
+    q = deque()
+
+    # Seed from all four image borders
+    for x in range(w):
+        if is_white[0, x] and not visited[0, x]:
+            visited[0, x] = True
+            q.append((0, x))
+        if is_white[h - 1, x] and not visited[h - 1, x]:
+            visited[h - 1, x] = True
+            q.append((h - 1, x))
+    for y in range(h):
+        if is_white[y, 0] and not visited[y, 0]:
+            visited[y, 0] = True
+            q.append((y, 0))
+        if is_white[y, w - 1] and not visited[y, w - 1]:
+            visited[y, w - 1] = True
+            q.append((y, w - 1))
+
+    while q:
+        cy, cx = q.popleft()
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            ny, nx = cy + dy, cx + dx
+            if 0 <= ny < h and 0 <= nx < w and not visited[ny, nx] and is_white[ny, nx]:
+                visited[ny, nx] = True
+                q.append((ny, nx))
+
+    # Also clear pixels immediately bordering the removed exterior that are bright white/light gray
+    for _ in range(2):
+        prev = visited.copy()
+        for y in range(1, h - 1):
+            for x in range(1, w - 1):
+                if not visited[y, x]:
+                    min_c = min(int(r[y, x]), int(g[y, x]), int(b[y, x]))
+                    if min_c >= 205 and (
+                        prev[y - 1, x] or prev[y + 1, x] or prev[y, x - 1] or prev[y, x + 1]
+                    ):
+                        visited[y, x] = True
+
+    arr[visited, 3] = 0
+    return Image.fromarray(arr, mode="RGBA")
+
+
+@st.cache_data
+def load_logo_data_uri() -> tuple[str | None, str]:
+    candidates = [
+        os.path.join(BASE_DIR, "image_906840.jpg"),
+        os.path.join(BASE_DIR, "image_906840.png"),
+        os.path.join(BASE_DIR, "orange_logo.png"),
+        os.path.join(BASE_DIR, "orange_logo.jpg"),
+        os.path.join(BASE_DIR, "logo.png"),
+        os.path.join(BASE_DIR, "logo.jpg"),
+    ]
+    for path in candidates:
+        if os.path.exists(path) and os.path.isfile(path):
+            with Image.open(path) as img:
+                img.thumbnail((256, 256))
+                clean_img = remove_outer_white_bg(img)
+                buf = io.BytesIO()
+                clean_img.save(buf, format="PNG")
+                b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+                return f"data:image/png;base64,{b64}", os.path.relpath(path, BASE_DIR)
+    return None, "not found"
+
+
+logo_uri, logo_status = load_logo_data_uri()
 
 
 @st.cache_data
@@ -76,6 +158,23 @@ else:
     backdrop_css_bg = (
         'linear-gradient(90deg, rgba(6, 9, 20, .24) 0%, rgba(8, 11, 24, .08) 50%, rgba(6, 9, 20, .02) 100%), '
         'url("https://upload.wikimedia.org/wikipedia/commons/a/a0/Heart_anterior_exterior_view.jpg") 72% 38% / cover no-repeat'
+    )
+
+if logo_uri:
+    top_right_logo_html = (
+        f'<div class="orange-top-logo" aria-label="Orange Logo">'
+        f'<img src="{logo_uri}" alt="Orange Logo" />'
+        f"</div>"
+    )
+else:
+    top_right_logo_html = (
+        '<div class="orange-top-logo orange-top-fallback" aria-label="Orange Data Mining">'
+        '<div class="orange-logo-mark">O</div>'
+        '<div class="orange-logo-text">'
+        '<span class="orange-logo-title">Orange</span>'
+        '<span class="orange-logo-sub">DATA MINING</span>'
+        "</div>"
+        "</div>"
     )
 
 # ------------------------------ Liquid Glass Styling ------------------------------
@@ -129,27 +228,30 @@ st.markdown(
         background: transparent !important;
     }}
 
-    /* Top-Right Orange Data Mining Logo Badge */
-    .orange-top-badge {{
+    /* Top-Right Transparent Logo */
+    .orange-top-logo {{
         position: fixed;
-        top: 3.6rem;
-        right: 1.5rem;
+        top: 3.45rem;
+        right: 1.4rem;
         z-index: 999;
+        pointer-events: none;
         display: inline-flex;
         align-items: center;
+    }}
+    .orange-top-logo img {{
+        width: 58px;
+        height: 58px;
+        object-fit: contain;
+        background: transparent !important;
+        filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .42));
+    }}
+    .orange-top-fallback {{
         gap: .55rem;
         padding: .45rem .85rem;
         border-radius: 999px;
         border: 1px solid rgba(255, 255, 255, .30);
-        background:
-            radial-gradient(circle at 12% 15%, rgba(255, 255, 255, .22), transparent 62%),
-            rgba(14, 18, 34, .48);
-        box-shadow:
-            0 10px 26px rgba(0, 0, 0, .20),
-            inset 0 1px 0 rgba(255, 255, 255, .36);
-        backdrop-filter: blur(8px) saturate(150%);
-        -webkit-backdrop-filter: blur(8px) saturate(150%);
-        pointer-events: none;
+        background: rgba(14, 18, 34, .48);
+        backdrop-filter: blur(8px);
     }}
     .orange-logo-mark {{
         width: 24px;
@@ -163,9 +265,6 @@ st.markdown(
         font-family: 'Space Grotesk', sans-serif;
         font-size: .82rem;
         font-weight: 700;
-        line-height: 1;
-        box-shadow: 0 0 12px rgba(255, 118, 26, .45);
-        flex-shrink: 0;
     }}
     .orange-logo-text {{
         display: flex;
@@ -178,14 +277,12 @@ st.markdown(
         font-size: .78rem;
         font-weight: 700;
         color: #fff;
-        text-shadow: 0 1px 8px rgba(0, 0, 0, .75);
     }}
     .orange-logo-sub {{
         font-size: .64rem;
         font-weight: 600;
         color: #ffd0a6;
         letter-spacing: .04em;
-        text-shadow: 0 1px 8px rgba(0, 0, 0, .75);
     }}
 
     /* High-Transparency Liquid Glass Sidebar with Refraction */
@@ -903,10 +1000,11 @@ st.markdown(
         .hero-copy {{ max-width: 100%; }}
         .hero-layout {{ padding: 1.4rem; min-height: 255px; }}
         .block-container {{ padding-left: 1rem; padding-right: 1rem; }}
-        .orange-top-badge {{ top: 3.4rem; right: .8rem; padding: .35rem .65rem; }}
+        .orange-top-logo {{ top: 3.3rem; right: .85rem; }}
+        .orange-top-logo img {{ width: 46px; height: 46px; }}
     }}
     @media (prefers-reduced-transparency: reduce) {{
-        .hero-layout, .panel, .stat, [data-testid="stSidebar"], div[data-testid="stForm"], div[data-testid="stExpander"], div[data-testid="stAlert"], .orange-top-badge {{
+        .hero-layout, .panel, .stat, [data-testid="stSidebar"], div[data-testid="stForm"], div[data-testid="stExpander"], div[data-testid="stAlert"] {{
             backdrop-filter: none;
             -webkit-backdrop-filter: none;
             background: rgba(13, 19, 35, .96) !important;
@@ -916,13 +1014,7 @@ st.markdown(
     footer {{ visibility: hidden; }}
     </style>
     <div class="heartiq-fixed-bg"></div>
-    <div class="orange-top-badge" aria-label="Orange Data Mining">
-      <div class="orange-logo-mark">O</div>
-      <div class="orange-logo-text">
-        <span class="orange-logo-title">Orange</span>
-        <span class="orange-logo-sub">DATA MINING</span>
-      </div>
-    </div>
+    {top_right_logo_html}
     """,
     unsafe_allow_html=True,
 )
@@ -1362,6 +1454,7 @@ with st.sidebar:
     else:
         st.success("Orange model loaded")
     st.markdown(f'<div class="small-muted">{bg_status}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="small-muted">Logo: {logo_status}</div>', unsafe_allow_html=True)
     st.markdown('<div class="small-muted">Logistic Regression · Orange Data Mining</div>', unsafe_allow_html=True)
     st.write("")
     st.markdown('<div class="small-muted">AI for a Healthier Tomorrow</div>', unsafe_allow_html=True)
