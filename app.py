@@ -16,7 +16,7 @@ import streamlit as st
 # ------------------------------------------------------------
 # HeartIQ | Cardiovascular Risk Analytics
 # Educational demonstration only. Not a clinical diagnostic tool.
-# Keep heart_model.pkcls, background.png, and image_906840.jpg in the same folder.
+# Keep heart_model.pkcls and background.png in the same folder.
 # ------------------------------------------------------------
 
 st.set_page_config(
@@ -47,12 +47,10 @@ def remove_outer_white_bg(pil_img: Image.Image) -> Image.Image:
     g = arr[:, :, 1].astype(np.int16)
     b = arr[:, :, 2].astype(np.int16)
 
-    # Near-white pixels (including soft anti-aliased edge pixels)
     is_white = (r >= 225) & (g >= 225) & (b >= 225)
     visited = np.zeros((h, w), dtype=bool)
     q = deque()
 
-    # Seed from all four image borders
     for x in range(w):
         if is_white[0, x] and not visited[0, x]:
             visited[0, x] = True
@@ -76,7 +74,6 @@ def remove_outer_white_bg(pil_img: Image.Image) -> Image.Image:
                 visited[ny, nx] = True
                 q.append((ny, nx))
 
-    # Clear pixels immediately bordering the removed exterior that are bright white/light gray
     for _ in range(2):
         prev = visited.copy()
         for y in range(1, h - 1):
@@ -111,10 +108,47 @@ def load_logo_data_uri() -> tuple[str | None, str]:
                 clean_img.save(buf, format="PNG")
                 b64 = base64.b64encode(buf.getvalue()).decode("ascii")
                 return f"data:image/png;base64,{b64}", os.path.relpath(path, BASE_DIR)
-    return None, "not found"
+    return None, "built-in transparent SVG"
 
 
 logo_uri, logo_status = load_logo_data_uri()
+
+BUILTIN_ORANGE_LOGO_SVG = """
+<svg viewBox="0 0 120 120" width="60" height="60" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="orangeBody" cx="45%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#ffb13b"/>
+      <stop offset="65%" stop-color="#ff7a1a"/>
+      <stop offset="100%" stop-color="#e8580c"/>
+    </radialGradient>
+    <linearGradient id="leafGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2fe387"/>
+      <stop offset="100%" stop-color="#139c57"/>
+    </linearGradient>
+  </defs>
+  <!-- Leaves -->
+  <path d="M58 24 C45 14, 46 3, 55 5 C63 7, 65 17, 61 24 Z" fill="url(#leafGrad)"/>
+  <path d="M58 24 C63 14, 73 10, 77 16 C81 22, 72 27, 60 25 Z" fill="#17b968"/>
+  <!-- Orange Body -->
+  <circle cx="60" cy="67" r="45" fill="url(#orangeBody)"/>
+  <!-- Smile -->
+  <path d="M27 72 Q60 107 93 72 Q60 85 27 72 Z" fill="#59221d"/>
+  <path d="M31 73 Q60 88 89 73 Q60 82 31 73 Z" fill="#fff6f2"/>
+  <ellipse cx="60" cy="91" rx="16" ry="7" fill="#d95772"/>
+  <!-- Glasses Bridge -->
+  <path d="M46 43 Q60 36 74 43" fill="none" stroke="#2e231e" stroke-width="6" stroke-linecap="round"/>
+  <!-- Left Eye -->
+  <circle cx="34" cy="54" r="20" fill="#fffaf0" stroke="#2e231e" stroke-width="6.5"/>
+  <ellipse cx="37" cy="53" rx="6.5" ry="9" fill="#231c1a"/>
+  <circle cx="40" cy="48" r="2.6" fill="#ffffff"/>
+  <path d="M18 59 Q34 53 50 59 A17 17 0 0 1 18 59 Z" fill="#ff7326"/>
+  <!-- Right Eye -->
+  <circle cx="86" cy="54" r="20" fill="#fffaf0" stroke="#2e231e" stroke-width="6.5"/>
+  <ellipse cx="83" cy="53" rx="6.5" ry="9" fill="#231c1a"/>
+  <circle cx="86" cy="48" r="2.6" fill="#ffffff"/>
+  <path d="M70 59 Q86 53 102 59 A17 17 0 0 1 70 59 Z" fill="#ff7326"/>
+</svg>
+"""
 
 
 @st.cache_data
@@ -162,19 +196,15 @@ else:
 
 if logo_uri:
     top_right_logo_html = (
-        f'<div class="orange-top-logo" aria-label="Orange Logo">'
-        f'<img src="{logo_uri}" alt="Orange Logo" />'
+        f'<div class="orange-top-logo" aria-label="Orange Data Mining Logo">'
+        f'<img src="{logo_uri}" alt="Orange Data Mining Logo" />'
         f"</div>"
     )
 else:
     top_right_logo_html = (
-        '<div class="orange-top-logo orange-top-fallback" aria-label="Orange Data Mining">'
-        '<div class="orange-logo-mark">O</div>'
-        '<div class="orange-logo-text">'
-        '<span class="orange-logo-title">Orange</span>'
-        '<span class="orange-logo-sub">DATA MINING</span>'
-        "</div>"
-        "</div>"
+        f'<div class="orange-top-logo" aria-label="Orange Data Mining Logo">'
+        f"{BUILTIN_ORANGE_LOGO_SVG}"
+        f"</div>"
     )
 
 # ------------------------------ Liquid Glass Styling ------------------------------
@@ -199,7 +229,6 @@ st.markdown(
         font-family: 'DM Sans', sans-serif;
     }}
 
-    /* Dedicated fixed full-screen backdrop so no container covers the image */
     .heartiq-fixed-bg {{
         position: fixed;
         inset: 0;
@@ -231,58 +260,21 @@ st.markdown(
     /* Top-Right Transparent Logo */
     .orange-top-logo {{
         position: fixed;
-        top: 3.45rem;
-        right: 1.4rem;
+        top: 3.4rem;
+        right: 1.45rem;
         z-index: 999;
         pointer-events: none;
         display: inline-flex;
         align-items: center;
+        justify-content: center;
+        filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .45));
     }}
-    .orange-top-logo img {{
-        width: 58px;
-        height: 58px;
+    .orange-top-logo img,
+    .orange-top-logo svg {{
+        width: 60px;
+        height: 60px;
         object-fit: contain;
         background: transparent !important;
-        filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .42));
-    }}
-    .orange-top-fallback {{
-        gap: .55rem;
-        padding: .45rem .85rem;
-        border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, .30);
-        background: rgba(14, 18, 34, .48);
-        backdrop-filter: blur(8px);
-    }}
-    .orange-logo-mark {{
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: linear-gradient(135deg, #ff9a2e, #ff5e00);
-        color: #fff;
-        font-family: 'Space Grotesk', sans-serif;
-        font-size: .82rem;
-        font-weight: 700;
-    }}
-    .orange-logo-text {{
-        display: flex;
-        flex-direction: column;
-        text-align: left;
-        line-height: 1.1;
-    }}
-    .orange-logo-title {{
-        font-family: 'Space Grotesk', sans-serif;
-        font-size: .78rem;
-        font-weight: 700;
-        color: #fff;
-    }}
-    .orange-logo-sub {{
-        font-size: .64rem;
-        font-weight: 600;
-        color: #ffd0a6;
-        letter-spacing: .04em;
     }}
 
     /* High-Transparency Liquid Glass Sidebar with Refraction */
@@ -1001,7 +993,7 @@ st.markdown(
         .hero-layout {{ padding: 1.4rem; min-height: 255px; }}
         .block-container {{ padding-left: 1rem; padding-right: 1rem; }}
         .orange-top-logo {{ top: 3.3rem; right: .85rem; }}
-        .orange-top-logo img {{ width: 46px; height: 46px; }}
+        .orange-top-logo img, .orange-top-logo svg {{ width: 48px; height: 48px; }}
     }}
     @media (prefers-reduced-transparency: reduce) {{
         .hero-layout, .panel, .stat, [data-testid="stSidebar"], div[data-testid="stForm"], div[data-testid="stExpander"], div[data-testid="stAlert"] {{
