@@ -1121,13 +1121,11 @@ def _resolve_class_indices(domain, num_probs: int) -> tuple[int, int]:
         values = [str(v).strip() for v in class_var.values]
         lower_values = [v.lower() for v in values]
 
-        # 1) Exact numeric "1" vs "0"
         if "1" in values:
             risk_idx = values.index("1")
             no_risk_idx = values.index("0") if "0" in values else (1 - risk_idx if num_probs == 2 else 0)
             return risk_idx, no_risk_idx
 
-        # 2) Semantic matching for disease/risk vs normal/no disease
         risk_tokens = ("disease", "risk", "present", "positive", "yes", "true", "heart")
         healthy_tokens = ("no disease", "normal", "healthy", "absent", "negative", "no", "false", "none")
 
@@ -1149,7 +1147,6 @@ def _resolve_class_indices(domain, num_probs: int) -> tuple[int, int]:
         if healthy_idx is not None and num_probs == 2:
             return 1 - healthy_idx, healthy_idx
 
-    # Default binary convention: index 1 = risk (1), index 0 = no disease (0)
     return (1, 0) if num_probs >= 2 else (0, 0)
 
 
@@ -1211,7 +1208,6 @@ def predict_heart_disease_prob(orange_model, values_map: dict):
     if len(probs) == 0:
         raise ValueError("Model returned empty probability output.")
 
-    # Clean NaNs/negatives and normalize if needed
     probs = np.where(np.isfinite(probs) & (probs >= 0.0), probs, 0.0)
     total_p = float(np.sum(probs))
     if total_p > 0:
@@ -1364,7 +1360,7 @@ def build_summary_exports(result: dict, mask_contact: bool = False) -> tuple[str
         f"Gmail ID                      : {gmail_id}",
         f"Phone Number                  : {phone_number}",
         f"Target Class (1) [Risk]       : {prob * 100:.2f}%",
-        f"Non-Target Class (0) [Healthy]: {neg_prob * 100:.2f}%",
+        f"Non-Target Class (0) [No Risk]: {neg_prob * 100:.2f}%",
         f"Log-Odds (Logit)              : {logit:.5f}",
         "",
         "Submitted Clinical Inputs:",
@@ -1973,7 +1969,7 @@ elif page == "Prediction analytics":
             )
         with m2:
             st.markdown(
-                f'<div class="stat"><div class="stat-label">Non-Target Class (0) — Healthy</div>'
+                f'<div class="stat"><div class="stat-label">Non-Target Class (0) — No Risk</div>'
                 f'<div class="stat-value">{neg_prob * 100:.1f}%</div>'
                 f'<div class="stat-note">No heart disease / no risk</div></div>',
                 unsafe_allow_html=True,
@@ -2069,7 +2065,7 @@ elif page == "Prediction analytics":
                     "Gmail ID": h["gmail_id"],
                     "Phone": h["phone_number"],
                     "Target Class 1 Risk (%)": round(float(h["prob"]) * 100, 2),
-                    "Non-Target Class 0 Healthy (%)": round(float(h["neg_prob"]) * 100, 2),
+                    "Non-Target Class 0 No Risk (%)": round(float(h["neg_prob"]) * 100, 2),
                     "Age": int(h["values"]["age"]),
                     "BP": int(h["values"]["trestbps"]),
                     "Chol": int(h["values"]["chol"]),
@@ -2104,14 +2100,14 @@ elif page == "Prediction analytics":
                             **row_dict,
                             "target_class_1_risk_prob": round(b_prob, 6),
                             "target_class_1_risk_pct": round(b_prob * 100, 2),
-                            "non_target_class_0_healthy_pct": round(b_neg * 100, 2),
+                            "non_target_class_0_no_risk_pct": round(b_neg * 100, 2),
                         })
                     except Exception as row_err:
                         scored_rows.append({
                             **row_dict,
                             "target_class_1_risk_prob": None,
                             "target_class_1_risk_pct": None,
-                            "non_target_class_0_healthy_pct": None,
+                            "non_target_class_0_no_risk_pct": None,
                             "error": str(row_err),
                         })
                 scored_df = pd.DataFrame(scored_rows)
