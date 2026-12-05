@@ -1238,12 +1238,12 @@ def render_feature_contribution_chart(orange_model, mapped_row: list):
     fig.patch.set_alpha(0.0)
     ax.set_facecolor("none")
     ax.barh(df_c["Feature"], df_c["Contribution"], color=colors, height=0.58)
-    ax.axvline(0, color="rgba(255,255,255,0.45)", linewidth=1)
+    ax.axvline(0, color=(1.0, 1.0, 1.0, 0.45), linewidth=1)
     ax.tick_params(colors="#f8f9ff", labelsize=9)
     for spine in ("top", "right"):
         ax.spines[spine].set_visible(False)
     for spine in ("left", "bottom"):
-        ax.spines[spine].set_color("rgba(255,255,255,0.25)")
+        ax.spines[spine].set_color((1.0, 1.0, 1.0, 0.25))
     ax.set_xlabel("Log-Odds Contribution (weight × mapped value)", color="#e6e9f7", fontsize=8.5)
     plt.tight_layout()
     st.pyplot(fig, use_container_width=True)
@@ -1529,7 +1529,7 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
                 label_visibility="collapsed",
             )
 
-            field_label("drop", "Serum Cholesterol", "Typical: < 200 mg/dl")
+            field_label("drop", "Serum Cholesterol", "Typical: less than 200 mg/dl")
             chol = st.number_input(
                 "Serum Cholesterol",
                 min_value=80,
