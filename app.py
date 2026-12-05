@@ -1603,3 +1603,4 @@ elif page == "Model information":
             f'<p><b>Target variable:</b> <code>{class_name}</code> {class_values}</p>'
             f'<p><b>Features:</b> <code>{", ".join(attr_names)}</code></p></div>',
             unsafe_allow_html=True,
+        )
