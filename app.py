@@ -114,7 +114,7 @@ st.session_state.setdefault("gmail_id", "")
 st.session_state.setdefault("phone_number", "")
 st.session_state.setdefault("prediction_history", [])
 st.session_state.setdefault("mask_contact_export", False)
-st.session_state.setdefault("invert_class_mapping", False)
+st.session_state.setdefault("invert_class_mapping", True)
 
 # Apply pending page switch BEFORE instantiating st.radio(..., key="active_page")
 if st.session_state.get("go_to_assessment"):
@@ -1109,7 +1109,7 @@ def format_scalar_label(val) -> str:
     return str(int(num)) if num.is_integer() else str(num)
 
 
-def _resolve_class_indices(domain, num_probs: int, invert: bool = False) -> tuple[int, int]:
+def _resolve_class_indices(domain, num_probs: int, invert: bool = True) -> tuple[int, int]:
     """
     Ensure Target Class (1) = heart disease / risk present,
     and Non-Target Class (0) = no disease / no risk.
@@ -1158,7 +1158,7 @@ def predict_heart_disease_prob(orange_model, values_map: dict, invert: bool | No
         raise ValueError("Model is not loaded. Ensure heart_model.pkcls exists in the app directory.")
 
     if invert is None:
-        invert = bool(st.session_state.get("invert_class_mapping", False))
+        invert = bool(st.session_state.get("invert_class_mapping", True))
 
     domain = orange_model.domain
     normalized_lookup = {normalize_name(k): v for k, v in values_map.items()}
@@ -1868,12 +1868,12 @@ with st.sidebar:
     st.write("")
     st.markdown("---")
     st.markdown("**CLASS POLARITY CHECK**")
-    prev_invert = bool(st.session_state.get("invert_class_mapping", False))
+    prev_invert = bool(st.session_state.get("invert_class_mapping", True))
     new_invert = st.checkbox(
         "Flip Target (1) / Non-Target (0) index",
         value=prev_invert,
         key="invert_class_mapping_chk",
-        help="Use if your Orange model's class probability order is reversed.",
+        help="Enabled by default so Target Class (1) = Risk and Non-Target Class (0) = No Disease.",
     )
     if new_invert != prev_invert:
         st.session_state["invert_class_mapping"] = new_invert
