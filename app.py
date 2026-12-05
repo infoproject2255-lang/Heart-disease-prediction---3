@@ -114,6 +114,7 @@ st.session_state.setdefault("gmail_id", "")
 st.session_state.setdefault("phone_number", "")
 st.session_state.setdefault("prediction_history", [])
 st.session_state.setdefault("mask_contact_export", False)
+st.session_state.setdefault("invert_class_mapping", False)
 
 # Apply pending page switch BEFORE instantiating st.radio(..., key="active_page")
 if st.session_state.get("go_to_assessment"):
@@ -1108,7 +1109,7 @@ def format_scalar_label(val) -> str:
     return str(int(num)) if num.is_integer() else str(num)
 
 
-def _resolve_class_indices(domain, num_probs: int) -> tuple[int, int]:
+def _resolve_class_indices(domain, num_probs: int, invert: bool = False) -> tuple[int, int]:
     """
     Ensure Target Class (1) = heart disease / risk present,
     and Non-Target Class (0) = no disease / no risk.
@@ -1116,6 +1117,7 @@ def _resolve_class_indices(domain, num_probs: int) -> tuple[int, int]:
     if num_probs <= 1:
         return 0, 0
 
+    risk_idx, no_risk_idx = (1, 0) if num_probs >= 2 else (0, 0)
     class_var = getattr(domain, "class_var", None)
     if class_var is not None and getattr(class_var, "is_discrete", False):
         values = [str(v).strip() for v in class_var.values]
@@ -1124,35 +1126,39 @@ def _resolve_class_indices(domain, num_probs: int) -> tuple[int, int]:
         if "1" in values:
             risk_idx = values.index("1")
             no_risk_idx = values.index("0") if "0" in values else (1 - risk_idx if num_probs == 2 else 0)
-            return risk_idx, no_risk_idx
+        else:
+            risk_tokens = ("disease", "risk", "present", "positive", "yes", "true", "heart")
+            healthy_tokens = ("no disease", "normal", "healthy", "absent", "negative", "no", "false", "none")
 
-        risk_tokens = ("disease", "risk", "present", "positive", "yes", "true", "heart")
-        healthy_tokens = ("no disease", "normal", "healthy", "absent", "negative", "no", "false", "none")
+            found_risk = None
+            found_healthy = None
+            for idx, lv in enumerate(lower_values):
+                if any(tok in lv for tok in healthy_tokens) and not lv.startswith(("disease", "risk", "yes", "true", "present")):
+                    if found_healthy is None:
+                        found_healthy = idx
+                if any(tok in lv for tok in risk_tokens) and not lv.startswith(("no ", "non", "absent", "normal", "healthy", "false")):
+                    if found_risk is None:
+                        found_risk = idx
 
-        risk_idx = None
-        healthy_idx = None
-        for idx, lv in enumerate(lower_values):
-            if any(tok in lv for tok in healthy_tokens) and "no " not in tok:
-                if healthy_idx is None:
-                    healthy_idx = idx
-            if any(tok in lv for tok in risk_tokens) and not lv.startswith(("no ", "non", "absent", "normal", "healthy")):
-                if risk_idx is None:
-                    risk_idx = idx
+            if found_risk is not None:
+                risk_idx = found_risk
+                no_risk_idx = found_healthy if found_healthy is not None else (1 - risk_idx if num_probs == 2 else 0)
+            elif found_healthy is not None and num_probs == 2:
+                no_risk_idx = found_healthy
+                risk_idx = 1 - found_healthy
 
-        if risk_idx is not None:
-            if healthy_idx is None:
-                healthy_idx = 1 - risk_idx if num_probs == 2 else 0
-            return risk_idx, healthy_idx
+    if invert and num_probs == 2:
+        risk_idx, no_risk_idx = no_risk_idx, risk_idx
 
-        if healthy_idx is not None and num_probs == 2:
-            return 1 - healthy_idx, healthy_idx
-
-    return (1, 0) if num_probs >= 2 else (0, 0)
+    return risk_idx, no_risk_idx
 
 
-def predict_heart_disease_prob(orange_model, values_map: dict):
+def predict_heart_disease_prob(orange_model, values_map: dict, invert: bool | None = None):
     if orange_model is None:
         raise ValueError("Model is not loaded. Ensure heart_model.pkcls exists in the app directory.")
+
+    if invert is None:
+        invert = bool(st.session_state.get("invert_class_mapping", False))
 
     domain = orange_model.domain
     normalized_lookup = {normalize_name(k): v for k, v in values_map.items()}
@@ -1215,7 +1221,7 @@ def predict_heart_disease_prob(orange_model, values_map: dict):
     else:
         probs = np.full(len(probs), 1.0 / len(probs), dtype=float)
 
-    risk_idx, no_risk_idx = _resolve_class_indices(domain, len(probs))
+    risk_idx, no_risk_idx = _resolve_class_indices(domain, len(probs), invert=invert)
     risk_prob = float(min(max(probs[risk_idx], 0.0), 1.0))
 
     if len(probs) == 2 and no_risk_idx != risk_idx:
@@ -1485,6 +1491,25 @@ def apply_sample_profile(profile_name: str):
         k: v for k, v in preset.items() if k not in ("user_name", "gmail_id", "phone_number")
     }
     st.session_state["form_seed"] += 1
+
+
+def recompute_result_with_mapping(model, result: dict, invert: bool) -> dict:
+    updated = dict(result)
+    if model is not None and "values" in result:
+        try:
+            prob, neg_prob, raw_probs, pos_idx, mapped_row = predict_heart_disease_prob(
+                model, result["values"], invert=invert
+            )
+            updated["prob"] = prob
+            updated["neg_prob"] = neg_prob
+            updated["raw_probs"] = raw_probs
+            updated["mapped_row"] = mapped_row
+            return updated
+        except Exception:
+            pass
+    updated["prob"] = float(result.get("neg_prob", 1.0 - float(result["prob"])))
+    updated["neg_prob"] = float(1.0 - updated["prob"])
+    return updated
 
 
 def render_patient_assessment(model, form_key: str = "patient_profile_form", standalone: bool = False):
@@ -1810,6 +1835,7 @@ def render_patient_assessment(model, form_key: str = "patient_profile_form", sta
             st.write(f"**User name:** `{subject_label}`")
             st.write(f"**Gmail ID:** `{subject_gmail}`")
             st.write(f"**Phone number:** `{subject_phone}`")
+            st.write(f"**Raw model probabilities:** `{result.get('raw_probs', [])}`")
             st.write("**Mapped input vector (Orange feature order):**")
             st.code(str(result["mapped_row"]))
             p = min(max(float(result["prob"]), 1e-12), 1 - 1e-12)
@@ -1839,6 +1865,30 @@ with st.sidebar:
         key="active_page",
         label_visibility="visible",
     )
+    st.write("")
+    st.markdown("---")
+    st.markdown("**CLASS POLARITY CHECK**")
+    prev_invert = bool(st.session_state.get("invert_class_mapping", False))
+    new_invert = st.checkbox(
+        "Flip Target (1) / Non-Target (0) index",
+        value=prev_invert,
+        key="invert_class_mapping_chk",
+        help="Use if your Orange model's class probability order is reversed.",
+    )
+    if new_invert != prev_invert:
+        st.session_state["invert_class_mapping"] = new_invert
+        model_ref = load_model(MODEL_PATH)
+        if st.session_state.get("last_prediction"):
+            st.session_state["last_prediction"] = recompute_result_with_mapping(
+                model_ref, st.session_state["last_prediction"], new_invert
+            )
+        if st.session_state.get("prediction_history"):
+            st.session_state["prediction_history"] = [
+                recompute_result_with_mapping(model_ref, item, new_invert)
+                for item in st.session_state["prediction_history"]
+            ]
+        st.rerun()
+
     st.write("")
     st.markdown("---")
     st.markdown("**EXPORT SUMMARY**")
